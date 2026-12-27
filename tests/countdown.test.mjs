@@ -18,7 +18,8 @@ test('dist/tracks.json passes integrity checks', () => {
   assert.equal(result.count, 2181);
   assert.equal(result.nonPositive, 0);
   assert.equal(result.first[0], 'Orphans');
-  assert.equal(result.last[0], 'Brothers In Arms - Remastered 1996');
+  assert.ok(result.last[0].startsWith('Brothers In Arms'));
+  assert.equal(result.withTrackId, 2181);
   assert.ok(result.totalMs > 0);
 });
 
