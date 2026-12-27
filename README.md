@@ -1,4 +1,4 @@
-# Aftellen naar #1 (v1.0.0)
+# Aftellen naar #1 (v1.0.1)
 
 Een eenvoudige Nederlandstalige website die live laat zien bij welk nummer van de omgekeerde Spotify-afspeellijst je moet starten, zodat nummer **1** (*Brothers In Arms – Remastered 1996* van Dire Straits) precies op **1 januari 2027 om 00:00 uur Nederlandse tijd** afloopt.
 
@@ -18,7 +18,7 @@ Ontworpen in een warme, tactiele cassette/mixtape-stijl geïnspireerd op [vote.j
 
 - Omgekeerde afspeellijst: <https://open.spotify.com/playlist/641Z9uwNlSj7y85AS0sSiw>
 - De lijst telt **2.181 nummers** (`Orphans` → `Brothers In Arms – Remastered 1996`, totale duur **153u 55m 29s**).
-- **Let op:** Spotify toont een ingebouwde speler (`<iframe>`) alleen als de afspeellijst in Spotify op **Openbaar** (*Public*) staat.
+- **Status Spotify-lijsten:** openbaar. De afspeellijst-embed werkt direct en de **200** nummers `#1–#100` en `#2.082–#2.181` bevatten al een geverifieerd Spotify track-ID voor directe track-links en -embeds.
 - Privé deel-tokens (`?pt=...`) worden bewust **niet** in deze publieke repository opgeslagen.
 
 ## Lokaal starten
