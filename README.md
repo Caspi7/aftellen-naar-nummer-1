@@ -53,9 +53,9 @@ node scripts/import-spotify-csv.mjs pad/naar/export.csv --reverse
 node scripts/import-spotify-csv.mjs pad/naar/export.csv --reverse --write
 ```
 
-## Integratie met `vote.jortvd.nl`
+## Integratie in een eigen website
 
-Zie [INTEGRATION_FOR_JORT.md](INTEGRATION_FOR_JORT.md) voor een kant-en-klare integratiegids en AI-prompt om de aftelfunctie, `dist/countdown.js` en `dist/tracks.json` (2.181 nummers met Spotify track-ID's) direct in `vote.jortvd.nl` op te nemen.
+Zie [INTEGRATION.md](INTEGRATION.md) voor een kant-en-klare integratiegids en AI-prompt om de aftelfunctie, `dist/countdown.js` en `dist/tracks.json` (2.181 nummers met Spotify track-ID's) direct in een bestaande website op te nemen.
 
 ## Beperkingen
 

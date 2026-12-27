@@ -1,6 +1,6 @@
-# Integratiegids voor `vote.jortvd.nl` (Aftellen naar #1)
+# Integratiegids — Aftellen naar #1
 
-Dit bestand is bedoeld als directe briefing voor een AI-coding-assistant om de aftelfunctie van **[Caspi7/aftellen-naar-nummer-1](https://github.com/Caspi7/aftellen-naar-nummer-1)** netjes te integreren in **[vote.jortvd.nl](https://vote.jortvd.nl/)**.
+Dit bestand is bedoeld als directe briefing voor een AI-coding-assistant om de aftelfunctie van **[Caspi7/aftellen-naar-nummer-1](https://github.com/Caspi7/aftellen-naar-nummer-1)** netjes te integreren in een bestaande website.
 
 - **Live standalone site:** <https://aftellen-naar-nummer-1.vercel.app>
 - **Repository:** <https://github.com/Caspi7/aftellen-naar-nummer-1>
@@ -11,21 +11,21 @@ Dit bestand is bedoeld als directe briefing voor een AI-coding-assistant om de a
 
 ---
 
-## Kant-en-klare prompt voor Jort's AI
+## Kant-en-klare prompt voor een AI-assistant
 
-> Gebruik <https://github.com/Caspi7/aftellen-naar-nummer-1/blob/main/INTEGRATION_FOR_JORT.md> om een live **Aftellen naar #1**-sectie of route (bijv. `/aftellen`) toe te voegen aan `vote.jortvd.nl`. Hergebruik `dist/countdown.js` (of port de functies 1-op-1 naar TypeScript) en `dist/tracks.json`. Toon standaard de modus **`Nu spelend`** (inclusief live tijdstip in het nummer, ook halverwege) met een toggle naar **`Volgende start`** (aftellen tot het eerstvolgende nummer dat volledig past). Houd het bestaande `vote.jortvd.nl` mixtape/cassette-design aan en toon de directe Spotify track-embed zonder zwarte hoekjes (`border-radius: 12px` op de kaartachtergrond).
+> Gebruik <https://github.com/Caspi7/aftellen-naar-nummer-1/blob/main/INTEGRATION.md> om een live **Aftellen naar #1**-sectie of route (bijv. `/aftellen`) toe te voegen aan mijn website. Hergebruik `dist/countdown.js` (of port de functies 1-op-1 naar TypeScript) en `dist/tracks.json`. Toon standaard de modus **`Nu spelend`** (inclusief live tijdstip in het nummer, ook halverwege) met een toggle naar **`Volgende start`** (aftellen tot het eerstvolgende nummer dat volledig past). Pas de styling aan het bestaande design van mijn website aan en toon de directe Spotify track-embed zonder zwarte hoekjes (`border-radius: 12px` op de kaartachtergrond).
 
 ---
 
 ## 3 integratie-opties
 
 ### Optie A — Direct koppelen (minste moeite)
-- Voeg een navigatielink of hero-knop **`Aftellen`** toe op `vote.jortvd.nl` die verwijst naar:
+- Voeg een navigatielink of hero-knop **`Aftellen`** toe op je website die verwijst naar:
   - <https://aftellen-naar-nummer-1.vercel.app>
 - Of toon een CTA-kaart op de homepage met de actuele aftelteller.
 - *(Let op: `vercel.json` op de standalone site zet `X-Frame-Options: DENY`. Wil je de hele pagina in een `<iframe>` embedden, wijzig die header dan eerst in `vercel.json`.)*
 
-### Optie B — Hergebruik logica & data in `vote.jortvd.nl` *(aanbevolen)*
+### Optie B — Hergebruik logica & data in je eigen project *(aanbevolen)*
 Kopieer deze 2 bestanden uit deze repo naar jouw project (bijv. `public/countdown/` of `src/lib/countdown/`):
 - `dist/countdown.js` — zero-dependency universele module (UMD: werkt zowel via `<script>` als `require` / Node).
 - `dist/tracks.json` — compacte JSON-array in **omgekeerde afspeelvolgorde** (`#2.181` → `#1`):
@@ -74,7 +74,7 @@ Port of importeer onderstaande functies uit `dist/countdown.js`:
 
 ---
 
-## Design-tokens (afgestemd op `vote.jortvd.nl`)
+## Design-tokens (referentiestijl van de standalone site)
 
 - **Achtergrond (`--paper`):** `#f7eedf` (met fijne dot + `28px` raster)
 - **Kaart (`--card`):** `#fffaf0`
