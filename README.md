@@ -53,6 +53,10 @@ node scripts/import-spotify-csv.mjs pad/naar/export.csv --reverse
 node scripts/import-spotify-csv.mjs pad/naar/export.csv --reverse --write
 ```
 
+## Integratie met `vote.jortvd.nl`
+
+Zie [INTEGRATION_FOR_JORT.md](INTEGRATION_FOR_JORT.md) voor een kant-en-klare integratiegids en AI-prompt om de aftelfunctie, `dist/countdown.js` en `dist/tracks.json` (2.181 nummers met Spotify track-ID's) direct in `vote.jortvd.nl` op te nemen.
+
 ## Beperkingen
 
 - Zet **shuffle, herhalen en crossfade uit** in Spotify.
