@@ -69,6 +69,45 @@ test('pickStartTrack handles before, active, boundary, too_late, and finished st
   assert.equal(afterTarget.progress, 1);
 });
 
+test('pickNowPlayingTrack handles before, mid-track playing, last track, and finished', () => {
+  const cumulative = CountdownCalc.buildCumulative(tracks);
+  const totalMs = cumulative[cumulative.length - 1];
+  const targetMs = Date.parse(CountdownCalc.DEFAULT_TARGET_ISO);
+
+  // Before full list starts
+  const before = CountdownCalc.pickNowPlayingTrack(tracks, cumulative, targetMs - totalMs - 30000, targetMs);
+  assert.equal(before.state, 'before');
+  assert.equal(before.rank, tracks.length);
+  assert.equal(before.elapsedMs, 0);
+
+  // Mid-track in last track (#1 Brothers In Arms)
+  const lastDur = tracks[tracks.length - 1][2];
+  const inLast = CountdownCalc.pickNowPlayingTrack(tracks, cumulative, targetMs - Math.floor(lastDur / 2), targetMs);
+  assert.equal(inLast.state, 'playing');
+  assert.equal(inLast.rank, 1);
+  assert.equal(inLast.position, tracks.length);
+  assert.equal(inLast.startMs, targetMs - lastDur);
+  assert.equal(inLast.elapsedMs, lastDur - Math.floor(lastDur / 2));
+  assert.equal(inLast.trackRemainingMs, Math.floor(lastDur / 2));
+  assert.ok(inLast.trackProgress > 0.49 && inLast.trackProgress < 0.51);
+
+  // Exact boundary: track #2 finishes -> #1 just started (0 elapsed)
+  const exact = CountdownCalc.pickNowPlayingTrack(tracks, cumulative, targetMs - lastDur, targetMs);
+  assert.equal(exact.state, 'playing');
+  assert.equal(exact.rank, 1);
+  assert.equal(exact.elapsedMs, 0);
+
+  // Finished
+  const done = CountdownCalc.pickNowPlayingTrack(tracks, cumulative, targetMs, targetMs);
+  assert.equal(done.state, 'finished');
+  assert.equal(done.rank, 1);
+
+  // formatTrackTime
+  assert.equal(CountdownCalc.formatTrackTime(0), '00:00');
+  assert.equal(CountdownCalc.formatTrackTime(83900), '01:23');
+  assert.equal(CountdownCalc.formatTrackTime(3723000), '1:02:03');
+});
+
 test('formatDuration handles edge cases', () => {
   assert.equal(CountdownCalc.formatDuration(0), '00:00:00');
   assert.equal(CountdownCalc.formatDuration(-5000), '00:00:00');

@@ -105,6 +105,105 @@
     };
   }
 
+  function pickNowPlayingTrack(tracks, cumulative, nowMs, targetMs) {
+    const count = Array.isArray(tracks) ? tracks.length : 0;
+    const totalMs = cumulative && cumulative.length ? cumulative[cumulative.length - 1] : 0;
+    const remainingMs = targetMs - nowMs;
+    const progress = totalMs > 0 ? Math.max(0, Math.min(1, 1 - remainingMs / totalMs)) : 0;
+
+    if (remainingMs <= 0) {
+      return {
+        state: 'finished',
+        remainingMs,
+        totalMs,
+        rank: count > 0 ? 1 : 0,
+        position: count,
+        startMs: targetMs,
+        elapsedMs: 0,
+        trackDurationMs: 0,
+        trackRemainingMs: 0,
+        trackProgress: 1,
+        progress: 1,
+        track: count > 0 ? tracks[count - 1] : null
+      };
+    }
+
+    if (count === 0) {
+      return {
+        state: 'too_late',
+        remainingMs,
+        totalMs,
+        rank: 0,
+        position: 0,
+        startMs: 0,
+        elapsedMs: 0,
+        trackDurationMs: 0,
+        trackRemainingMs: 0,
+        trackProgress: 0,
+        progress,
+        track: null
+      };
+    }
+
+    if (remainingMs > totalMs) {
+      const startMs = targetMs - totalMs;
+      return {
+        state: 'before',
+        remainingMs,
+        totalMs,
+        rank: count,
+        position: 1,
+        startMs,
+        waitMs: Math.max(0, startMs - nowMs),
+        elapsedMs: 0,
+        trackDurationMs: Number(tracks[0][2]) || 0,
+        trackRemainingMs: Number(tracks[0][2]) || 0,
+        trackProgress: 0,
+        progress: 0,
+        track: tracks[0]
+      };
+    }
+
+    // Smallest k such that cumulative[k] >= remainingMs -> track playing right now
+    let k = 1;
+    while (k < count && cumulative[k] < remainingMs) {
+      k++;
+    }
+    const track = tracks[count - k];
+    const startMs = targetMs - cumulative[k];
+    const trackDurationMs = Number(track[2]) || 0;
+    const elapsedMs = Math.max(0, Math.min(trackDurationMs, nowMs - startMs));
+    const trackRemainingMs = Math.max(0, trackDurationMs - elapsedMs);
+    const trackProgress = trackDurationMs > 0 ? elapsedMs / trackDurationMs : 0;
+
+    return {
+      state: 'playing',
+      remainingMs,
+      totalMs,
+      rank: k,
+      position: count - k + 1,
+      startMs,
+      waitMs: 0,
+      elapsedMs,
+      trackDurationMs,
+      trackRemainingMs,
+      trackProgress,
+      progress,
+      track
+    };
+  }
+
+  function formatTrackTime(ms) {
+    const s = Math.max(0, Math.floor(ms / 1000));
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const sec = s % 60;
+    if (h > 0) {
+      return h + ':' + String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
+    }
+    return String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
+  }
+
   function formatDuration(ms) {
     let s = Math.max(0, Math.ceil(ms / 1000));
     const d = Math.floor(s / 86400);
@@ -205,7 +304,9 @@
     extractTrackId,
     buildCumulative,
     pickStartTrack,
+    pickNowPlayingTrack,
     formatDuration,
+    formatTrackTime,
     getSpotifyLinks,
     validateTracks
   };

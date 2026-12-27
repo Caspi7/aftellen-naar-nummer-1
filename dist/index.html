@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Aftellen naar #1 v1.1.2 — Spotify Jaarwisseling 2026–2027</title>
+  <title>Aftellen naar #1 v1.2.0 — Spotify Jaarwisseling 2026–2027</title>
   <meta name="description" content="Zie live bij welk nummer van de Ultimate List Libanon je moet starten zodat Brothers In Arms precies om 00:00 op 1 januari 2027 afloopt.">
   <meta name="theme-color" content="#f7eedf">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -475,6 +475,40 @@
       color: var(--muted);
     }
 
+    /* Segmented mode toggle */
+    .mode-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      margin-top: 12px;
+      padding: 4px;
+      border-radius: 9999px;
+      border: 2px solid var(--ink);
+      background: var(--paper);
+    }
+
+    .mode-btn {
+      border: 0;
+      border-radius: 9999px;
+      padding: 7px 12px;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background-color 150ms var(--ease), color 150ms var(--ease);
+    }
+
+    .mode-btn:hover { color: var(--ink); }
+
+    .mode-btn.active {
+      background: var(--ink);
+      color: var(--card);
+    }
+
     .sleeve {
       margin-top: 14px;
       border: 2px solid var(--ink);
@@ -904,7 +938,7 @@
         </svg>
         <span class="brand-name">Aftellen naar #1</span>
         <span class="brand-meta">
-          <span class="sticker card" style="padding:2px 7px;font-size:0.6rem">v1.1.2</span>
+          <span class="sticker card" style="padding:2px 7px;font-size:0.6rem">v1.2.0</span>
           <span>Kant A · 2026–2027</span>
         </span>
       </a>
@@ -950,7 +984,7 @@
             <div class="counter-value" id="countdown">—</div>
           </div>
           <div class="counter-cell">
-            <div class="counter-label">Start om</div>
+            <div class="counter-label" id="start-tile-label">Gestart om</div>
             <div class="counter-value" id="start-tile">—</div>
           </div>
           <div class="counter-cell">
@@ -972,8 +1006,13 @@
           <span class="screw br" aria-hidden="true"></span>
 
           <div class="case-top">
-            <span class="case-heading" id="heading">Aanbevolen startnummer</span>
+            <span class="case-heading" id="heading">Nu spelend nummer</span>
             <span class="sticker cobalt" id="case-badge">Laden…</span>
+          </div>
+
+          <div class="mode-toggle" role="tablist" aria-label="Weergavemodus">
+            <button type="button" class="mode-btn active" id="mode-now" role="tab" aria-selected="true">Nu spelend</button>
+            <button type="button" class="mode-btn" id="mode-next" role="tab" aria-selected="false">Volgende start</button>
           </div>
 
           <div class="sleeve">
@@ -1098,7 +1137,7 @@
     <div class="footer-top">
       <div style="display:flex;align-items:center;gap:10px">
         <span class="brand-name" style="font-size:0.98rem">Aftellen naar #1</span>
-        <span class="mono-label">v1.1.2</span>
+        <span class="mono-label">v1.2.0</span>
       </div>
       <div style="display:flex;gap:16px;flex-wrap:wrap">
         <a class="pv-link" href="https://open.spotify.com/playlist/641Z9uwNlSj7y85AS0sSiw" target="_blank" rel="noopener">Spotify-lijst</a>
@@ -1139,7 +1178,39 @@
     let loadFailed = false;
     let chosenTime = 0;
     let chosenRank = 0;
+    let chosenElapsed = 0;
+    let mode = 'now';
+    try {
+      const saved = localStorage.getItem('aftellen-mode');
+      if (saved === 'now' || saved === 'next') mode = saved;
+    } catch {}
     let lastEmbedUrl = '';
+
+    function applyModeUI() {
+      const isNow = mode === 'now';
+      el('mode-now').classList.toggle('active', isNow);
+      el('mode-now').setAttribute('aria-selected', isNow ? 'true' : 'false');
+      el('mode-next').classList.toggle('active', !isNow);
+      el('mode-next').setAttribute('aria-selected', !isNow ? 'true' : 'false');
+      el('start-tile-label').textContent = isNow ? 'Gestart om' : 'Start om';
+      el('copy').textContent = isNow ? 'Kopieer tijdstip' : 'Kopieer starttijd';
+    }
+
+    el('mode-now').addEventListener('click', () => {
+      mode = 'now';
+      try { localStorage.setItem('aftellen-mode', mode); } catch {}
+      applyModeUI();
+      update();
+    });
+
+    el('mode-next').addEventListener('click', () => {
+      mode = 'next';
+      try { localStorage.setItem('aftellen-mode', mode); } catch {}
+      applyModeUI();
+      update();
+    });
+
+    applyModeUI();
 
     function setEmbed(url, modeLabel, noteHtml) {
       if (url === lastEmbedUrl) return;
@@ -1168,10 +1239,17 @@
 
       if (!ready) return;
 
-      const res = CountdownCalc.pickStartTrack(tracks, cumulative, now, TARGET_MS);
-      const pct = Math.max(0, Math.min(100, res.progress * 100));
-      el('fill').style.width = pct.toFixed(2) + '%';
-      el('pct').textContent = Math.round(pct) + '%';
+      const res = mode === 'now'
+        ? CountdownCalc.pickNowPlayingTrack(tracks, cumulative, now, TARGET_MS)
+        : CountdownCalc.pickStartTrack(tracks, cumulative, now, TARGET_MS);
+      const overallPct = Math.max(0, Math.min(100, res.progress * 100));
+      const barPct = res.state === 'playing'
+        ? Math.max(0, Math.min(100, res.trackProgress * 100))
+        : overallPct;
+      el('fill').style.width = barPct.toFixed(2) + '%';
+      el('pct').textContent = res.state === 'playing'
+        ? CountdownCalc.formatTrackTime(res.elapsedMs) + ' / ' + CountdownCalc.formatTrackTime(res.trackDurationMs)
+        : Math.round(overallPct) + '%';
 
       const statusSticker = el('status-sticker');
       const statusDot = el('status-dot');
@@ -1233,12 +1311,16 @@
         return;
       }
 
-      // before or active
+      // before, playing, or active
       chosenRank = res.rank;
       chosenTime = res.startMs;
+      chosenElapsed = res.elapsedMs || 0;
 
-      el('heading').textContent = 'Aanbevolen startnummer';
-      statusSticker.textContent = res.state === 'before' ? 'Wacht tot start' : 'Live aftellen';
+      const isPlaying = res.state === 'playing';
+      el('heading').textContent = isPlaying ? 'Nu spelend nummer' : 'Aanbevolen startnummer';
+      statusSticker.textContent = res.state === 'before'
+        ? 'Wacht tot start'
+        : isPlaying ? 'Nu spelend' : 'Live aftellen';
       statusSticker.className = 'sticker';
       statusDot.className = 'dot-pulse';
       caseBadge.textContent = 'Rank #' + fmtNum.format(res.rank);
@@ -1249,12 +1331,16 @@
       el('song').textContent = res.track[0];
       el('artist').textContent = res.track[1];
       const formattedStart = fmtTime.format(res.startMs);
-      el('start-badge').textContent = 'Start ' + formattedStart;
+      el('start-badge').textContent = isPlaying
+        ? 'Op ' + CountdownCalc.formatTrackTime(res.elapsedMs)
+        : 'Start ' + formattedStart;
       el('start-tile').textContent = formattedStart;
       el('position').textContent = fmtNum.format(res.position) + ' / ' + fmtNum.format(tracks.length);
       el('waiting').textContent = res.state === 'before'
         ? 'De hele lijst is korter dan de resterende tijd. Wacht ' + CountdownCalc.formatDuration(res.waitMs) + '.'
-        : 'Nog ' + CountdownCalc.formatDuration(res.waitMs) + ' tot dit startmoment.';
+        : isPlaying
+          ? 'Nog ' + CountdownCalc.formatTrackTime(res.trackRemainingMs) + ' in dit nummer · ' + Math.round(overallPct) + '% van lijst'
+          : 'Nog ' + CountdownCalc.formatDuration(res.waitMs) + ' tot dit startmoment.';
       el('copy').disabled = false;
 
       const links = CountdownCalc.getSpotifyLinks(res.track, PLAYLIST_URL);
@@ -1281,7 +1367,9 @@
 
     el('copy').addEventListener('click', async () => {
       if (!ready || !chosenRank) return;
-      const value = fmtTime.format(chosenTime) + ' — #' + chosenRank;
+      const value = mode === 'now'
+        ? fmtTime.format(chosenTime) + ' (op ' + CountdownCalc.formatTrackTime(chosenElapsed) + ') — #' + chosenRank
+        : fmtTime.format(chosenTime) + ' — #' + chosenRank;
       try {
         await navigator.clipboard.writeText(value);
         el('feedback').textContent = 'Gekopieerd: ' + value;
