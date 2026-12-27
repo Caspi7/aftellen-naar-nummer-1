@@ -1,34 +1,34 @@
-# Integratiegids — Aftellen naar #1
+# Integration Guide — Aftellen naar #1
 
-Dit bestand is bedoeld als directe briefing voor een AI-coding-assistant om de aftelfunctie van **[Caspi7/aftellen-naar-nummer-1](https://github.com/Caspi7/aftellen-naar-nummer-1)** netjes te integreren in een bestaande website.
+This document serves as a direct briefing for an AI coding assistant to integrate the countdown feature from **[Caspi7/aftellen-naar-nummer-1](https://github.com/Caspi7/aftellen-naar-nummer-1)** into an existing website.
 
 - **Live standalone site:** <https://aftellen-naar-nummer-1.vercel.app>
 - **Repository:** <https://github.com/Caspi7/aftellen-naar-nummer-1>
-- **Openbare Spotify-afspeellijst (aftellen, omgekeerd):** <https://open.spotify.com/playlist/641Z9uwNlSj7y85AS0sSiw>
-- **Openbare Spotify-afspeellijst (uitslag, origineel):** <https://open.spotify.com/playlist/54kcizIWcDD8Fz5q3rTwys>
-- **Doelmoment:** `2026-12-31T23:00:00Z` (**1 januari 2027 · 00:00:00 `Europe/Amsterdam`**)
-- **Dataset:** **2.181** nummers (`6 d 09:55:30` / `153u 55m 30s`), 1-op-1 geverifieerd tussen *Aftellen* en omgekeerde *Uitslag*, inclusief **2.181 / 2.181** Spotify track-ID's.
+- **Public Spotify playlist (reversed countdown):** <https://open.spotify.com/playlist/641Z9uwNlSj7y85AS0sSiw>
+- **Public Spotify playlist (original ranking):** <https://open.spotify.com/playlist/54kcizIWcDD8Fz5q3rTwys>
+- **Target timestamp:** `2026-12-31T23:00:00Z` (**January 1, 2027 · 00:00:00 `Europe/Amsterdam`**)
+- **Dataset:** **2,181** tracks (`6 d 09:55:30` / `153h 55m 30s`), verified 1-for-1 between *Aftellen* and reversed *Uitslag*, including **2,181 / 2,181** Spotify track IDs.
 
 ---
 
-## Kant-en-klare prompt voor een AI-assistant
+## Ready-to-Use AI Prompt
 
-> Gebruik <https://github.com/Caspi7/aftellen-naar-nummer-1/blob/main/INTEGRATION.md> om een live **Aftellen naar #1**-sectie of route (bijv. `/aftellen`) toe te voegen aan mijn website. Hergebruik `dist/countdown.js` (of port de functies 1-op-1 naar TypeScript) en `dist/tracks.json`. Toon standaard de modus **`Nu spelend`** (inclusief live tijdstip in het nummer, ook halverwege) met een toggle naar **`Volgende start`** (aftellen tot het eerstvolgende nummer dat volledig past). Pas de styling aan het bestaande design van mijn website aan en toon de directe Spotify track-embed zonder zwarte hoekjes (`border-radius: 12px` op de kaartachtergrond).
+> Use <https://github.com/Caspi7/aftellen-naar-nummer-1/blob/main/INTEGRATION.md> to add a live **Countdown to #1** section or route (e.g. `/countdown` or `/aftellen`) to my website. Reuse `dist/countdown.js` (or port its functions 1-for-1 to TypeScript) and `dist/tracks.json`. Default to the **Now playing** mode (`pickNowPlayingTrack`, including live elapsed time mid-track) with a toggle to **Next start** (`pickStartTrack`, counting down to the next track that fits completely before midnight). Match my website's existing design system and display the direct Spotify track embed without black corner wedges (`border-radius: 12px` on the card background).
 
 ---
 
-## 3 integratie-opties
+## 3 Integration Options
 
-### Optie A — Direct koppelen (minste moeite)
-- Voeg een navigatielink of hero-knop **`Aftellen`** toe op je website die verwijst naar:
+### Option A — Direct Link (Lowest Effort)
+- Add a navigation link or hero button pointing to:
   - <https://aftellen-naar-nummer-1.vercel.app>
-- Of toon een CTA-kaart op de homepage met de actuele aftelteller.
-- *(Let op: `vercel.json` op de standalone site zet `X-Frame-Options: DENY`. Wil je de hele pagina in een `<iframe>` embedden, wijzig die header dan eerst in `vercel.json`.)*
+- Or show a call-to-action card on the homepage with a live countdown.
+- *(Note: `vercel.json` on the standalone site currently sets `X-Frame-Options: DENY`. If you want to embed the full page inside an `<iframe>`, update that header in `vercel.json` first.)*
 
-### Optie B — Hergebruik logica & data in je eigen project *(aanbevolen)*
-Kopieer deze 2 bestanden uit deze repo naar jouw project (bijv. `public/countdown/` of `src/lib/countdown/`):
-- `dist/countdown.js` — zero-dependency universele module (UMD: werkt zowel via `<script>` als `require` / Node).
-- `dist/tracks.json` — compacte JSON-array in **omgekeerde afspeelvolgorde** (`#2.181` → `#1`):
+### Option B — Reuse Logic & Data Directly *(Recommended)*
+Copy these two files from this repository into your project (e.g. `public/countdown/` or `src/lib/countdown/`):
+- `dist/countdown.js` — zero-dependency universal module (UMD: works via `<script>` tag as well as `require` / Node).
+- `dist/tracks.json` — compact JSON array in **reversed playback order** (`#2,181` → `#1`):
   ```json
   [
     ["Orphans", "Coldplay", 197533, "6YQlCOZnlFmqeciAh58fDE"],
@@ -36,75 +36,75 @@ Kopieer deze 2 bestanden uit deze repo naar jouw project (bijv. `public/countdow
     ["Brothers In Arms", "Dire Straits", 424000, "7EmSPZ9f1AiLR9eVHNSI62"]
   ]
   ```
-  Elke entry is `[title, artist, durationMs, spotifyTrackId]`.
+  Each entry is `[title, artist, durationMs, spotifyTrackId]`.
 
-*(Wil je de data altijd up-to-date houden? Fetch `https://raw.githubusercontent.com/Caspi7/aftellen-naar-nummer-1/main/dist/tracks.json` of kopieer de snapshot mee tijdens build.)*
+*(To stay synced automatically, fetch `https://raw.githubusercontent.com/Caspi7/aftellen-naar-nummer-1/main/dist/tracks.json` or copy the snapshot during your build step.)*
 
-### Optie C — Eigen React/Next.js/Tailwind-component
-Port of importeer onderstaande functies uit `dist/countdown.js`:
+### Option C — Custom React / Next.js / Tailwind Component
+Import or port the following exports from `dist/countdown.js`:
 
-| Functie | Doel |
+| Function / Constant | Purpose |
 | --- | --- |
-| `DEFAULT_TARGET_ISO` | `'2026-12-31T23:00:00Z'` (`1 jan 2027 00:00:00` NL-tijd) |
-| `buildCumulative(tracks)` | Geeft array van lengte `tracks.length + 1`, waarbij `cumulative[k]` de som is van de laatste `k` nummers (rang `k` t/m `1`). |
-| `pickNowPlayingTrack(tracks, cumulative, nowMs, targetMs)` | **Standaardmodus (`Nu spelend`)**: kleinste `k` met `cumulative[k] >= remainingMs`. Geeft o.a. `state` (`'before' \| 'playing' \| 'finished'`), `rank`, `position` (in de omgekeerde aftellijst), `startMs`, `elapsedMs`, `trackDurationMs`, `trackRemainingMs`, `trackProgress`, `progress`, `track`. |
-| `pickStartTrack(tracks, cumulative, nowMs, targetMs)` | **Alternatieve modus (`Volgende start`)**: grootste `k` met `cumulative[k] <= remainingMs`. Geeft o.a. `state` (`'before' \| 'active' \| 'too_late' \| 'finished'`), `rank`, `position`, `startMs`, `waitMs`, `progress`, `track`. |
-| `formatDuration(ms)` | `'X d HH:MM:SS'` of `'HH:MM:SS'` |
-| `formatTrackTime(ms)` | `'MM:SS'` of `'H:MM:SS'` (voor live positie in het nummer) |
-| `getSpotifyLinks(track, playlistUrl)` | Geeft `trackUrl`, `trackUri`, `embedTrackUrl`, `searchUrl`, `playlistUrl`, `embedPlaylistUrl` |
-| `validateTracks(tracks)` | Controleert lengte, positieve duren, totaalduur en aantal track-ID's |
+| `DEFAULT_TARGET_ISO` | `'2026-12-31T23:00:00Z'` (`Jan 1, 2027 00:00:00` `Europe/Amsterdam`) |
+| `buildCumulative(tracks)` | Returns an array of length `tracks.length + 1` where `cumulative[k]` is the summed duration of the last `k` tracks (ranks `k` down to `1`). |
+| `pickNowPlayingTrack(tracks, cumulative, nowMs, targetMs)` | **Default mode (`Now playing`)**: smallest `k` with `cumulative[k] >= remainingMs`. Returns `state` (`'before' \| 'playing' \| 'finished'`), `rank`, `position` (in the reversed playlist), `startMs`, `elapsedMs`, `trackDurationMs`, `trackRemainingMs`, `trackProgress`, `progress`, `track`. |
+| `pickStartTrack(tracks, cumulative, nowMs, targetMs)` | **Alternate mode (`Next start`)**: largest `k` with `cumulative[k] <= remainingMs`. Returns `state` (`'before' \| 'active' \| 'too_late' \| 'finished'`), `rank`, `position`, `startMs`, `waitMs`, `progress`, `track`. |
+| `formatDuration(ms)` | Formats as `'X d HH:MM:SS'` or `'HH:MM:SS'` |
+| `formatTrackTime(ms)` | Formats as `'MM:SS'` or `'H:MM:SS'` (for live elapsed/remaining track time) |
+| `getSpotifyLinks(track, playlistUrl)` | Returns `trackUrl`, `trackUri`, `embedTrackUrl`, `searchUrl`, `playlistUrl`, `embedPlaylistUrl` |
+| `validateTracks(tracks)` | Checks count, positive durations, total duration, and Spotify track ID coverage |
 
 ---
 
-## Aanbevolen UX-details (beproefd in `v1.2.4`)
+## Recommended UX Details (Verified in the Standalone Site)
 
-1. **Twee modi met pill-toggle (standaard `Nu spelend`):**
-   - `Nu spelend` (`pickNowPlayingTrack`): toont het nummer dat nu zou moeten spelen, ook halverwege, met live badge `Op MM:SS`, voortgangsbalk `0% → 100%` over het huidige nummer (`MM:SS / MM:SS`), `Gestart om HH:MM:SS` en resterende tijd in het nummer.
-   - `Volgende start` (`pickStartTrack`): toont het eerstvolgende nummer dat volledig past, met aftelling tot `startMs`. De voortgangsbalk vult zich van `0% → 100%` over de duur van het **vorige nummer** (`1 - waitMs / prevTrackDurationMs`), zodat de balk zichtbaar live beweegt.
-2. **Rangnummer én aftellijst-positie:**
-   - Groot: `#1.383` (rang in de *Uitslag*, `#1` = *Brothers In Arms*).
-   - Kleiner eronder: `Aftellijst #799 / 2.181` (positie in de omgekeerde *Aftellen*-lijst).
-3. **Spotify-embed zonder verplichte login:**
-   - Gebruik `https://open.spotify.com/embed/track/<spotifyTrackId>?utm_source=generator` (alle 2.181 track-ID's zitten in `tracks.json`).
-   - Geef de `iframe` `border-radius: 12px` en zet hem met `padding: 8px` op de kaartkleur (`#fffaf0`) zodat de afgeronde hoeken van Spotify geen zwarte driehoekjes tonen.
-   - Verwijs de knop **Open nummer in Spotify** naar `https://open.spotify.com/track/<spotifyTrackId>`.
-4. **Update-interval:** werk elke `250 ms` bij met `Date.now()`.
-5. **Deelknop:** Web Share API (`navigator.share`) met klembord-fallback (`navigator.clipboard.writeText`).
-6. **Tijdzone:** formatteer alle kloktijden met `Intl.DateTimeFormat('nl-NL', { timeZone: 'Europe/Amsterdam', ... })`.
-
----
-
-## Design-tokens (referentiestijl van de standalone site)
-
-- **Achtergrond (`--paper`):** `#f7eedf` (met fijne dot + `28px` raster)
-- **Kaart (`--card`):** `#fffaf0`
-- **Inkt / randen (`--ink`):** `#141a2a` (`2px solid`, harde offset-schaduwen zonder blur)
-- **Subtekst (`--muted`):** `#575246`
-- **Lijnen (`--line`):** `#d8cdb6`
-- **Accent (`--accent`):** `#b18625` (antiek goud) / `#87661c` (donker goud)
-- **Stickers:** `#f2c75c` (botergeel), `#2450d8` (kobaltblauw)
-- **Lettertypes:** `Bricolage Grotesque` (headings), `DM Sans` (body), `IBM Plex Mono` (labels, knoppen, `tabular-nums`)
+1. **Two modes with a pill toggle (default: Now playing):**
+   - **Now playing** (`pickNowPlayingTrack`): shows the track that should be playing right now (even mid-track), with a live elapsed badge (`MM:SS`), a `0% → 100%` progress bar over the current track (`MM:SS / MM:SS`), its start time (`HH:MM:SS`), and remaining track duration.
+   - **Next start** (`pickStartTrack`): shows the next track that fits completely before midnight, counting down to `startMs`. The progress bar fills from `0% → 100%` over the **previous track's duration** (`1 - waitMs / prevTrackDurationMs`) so it visibly ticks live.
+2. **Both ranking and playlist position:**
+   - Primary: `#1.383` (original ranking, where `#1` = *Brothers In Arms*).
+   - Secondary: `#799 / 2,181` (position in the reversed countdown playlist).
+3. **Spotify embed without forced login:**
+   - Use `https://open.spotify.com/embed/track/<spotifyTrackId>?utm_source=generator` (all 2,181 track IDs are included in `tracks.json`).
+   - Apply `border-radius: 12px` to the `iframe` and wrap it with `padding: 8px` on the card background color so Spotify's rounded corners do not leave dark corner triangles.
+   - Link the **Open in Spotify** button to `https://open.spotify.com/track/<spotifyTrackId>`.
+4. **Update interval:** tick every `250 ms` using `Date.now()`.
+5. **Share button:** use the Web Share API (`navigator.share`) with a clipboard fallback (`navigator.clipboard.writeText`).
+6. **Timezone:** format clock times with `Intl.DateTimeFormat(..., { timeZone: 'Europe/Amsterdam' })`.
 
 ---
 
-## Dataset bijwerken (optioneel)
+## Design Tokens (Reference Style of the Standalone Site)
 
-Als de Spotify-lijst later wijzigt, exporteer een nieuwe CSV (bijv. via Exportify) en draai in deze repo:
+- **Background (`--paper`):** `#f7eedf` (subtle stipple + `28px` grid)
+- **Card (`--card`):** `#fffaf0`
+- **Ink / borders (`--ink`):** `#141a2a` (`2px solid`, zero-blur hard offset shadows)
+- **Muted text (`--muted`):** `#575246`
+- **Lines (`--line`):** `#d8cdb6`
+- **Accent (`--accent`):** `#b18625` (antique gold) / `#87661c` (dark gold)
+- **Stickers:** `#f2c75c` (butter yellow), `#2450d8` (cobalt blue)
+- **Fonts:** `Bricolage Grotesque` (headings), `DM Sans` (body), `IBM Plex Mono` (labels, buttons, `tabular-nums`)
+
+---
+
+## Updating the Dataset (Optional)
+
+If the Spotify playlist changes later, export a fresh CSV (e.g. via Exportify) and run in this repo:
 
 ```bash
 # Dry-run
 node scripts/import-spotify-csv.mjs export.csv
 
-# Overschrijf dist/tracks.json (gebruik --reverse bij de originele Uitslag-lijst)
+# Overwrite dist/tracks.json (pass --reverse when using the original Uitslag ranking)
 node scripts/import-spotify-csv.mjs export.csv --write
 
-# Verifieer alle 6 unit-tests
+# Verify all 6 unit tests
 npm test
 ```
 
-## Bekende beperkingen
+## Known Limitations
 
-- Shuffle, herhalen en crossfade moeten uit staan in Spotify.
-- Gebruikt de klok van het apparaat; buffering/reclame kan enkele seconden afwijking geven.
-- Spotify-embeds zonder login in de browser spelen een 30s-preview; in de Spotify-app speelt het volledige nummer.
-- Licentie van deze repo: **Elastic License 2.0 (ELv2)** — zie `LICENSE`.
+- Shuffle, repeat, and crossfade must be disabled in Spotify.
+- Uses the visitor's device clock; buffering or ads may introduce a few seconds of drift.
+- Spotify embeds without login in a browser play a 30-second preview; the Spotify app plays the full track.
+- Repository license: **Elastic License 2.0 (ELv2)** — see `LICENSE`.

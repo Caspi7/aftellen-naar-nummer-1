@@ -1,69 +1,75 @@
-# Aftellen naar #1 (v1.1.0)
+# Aftellen naar #1 (`v1.2.8`)
 
-Een eenvoudige Nederlandstalige website die live laat zien bij welk nummer van de Ultimate List Libanon je moet starten, zodat nummer **1** (*Brothers In Arms – Remastered 1996* van Dire Straits) precies op **1 januari 2027 om 00:00 uur Nederlandse tijd** afloopt.
+A lightweight static web app that shows live which song in the **Ultimate List Libanon** Spotify playlist should be playing or started so that track **#1** (*Brothers In Arms* by Dire Straits) finishes precisely at **00:00:00 on January 1, 2027 (`Europe/Amsterdam`)**.
 
-Ontworpen in een warme, tactiele cassette/mixtape-stijl geïnspireerd op [vote.jortvd.nl](https://vote.jortvd.nl/).
+> **Note:** The web app UI (`dist/index.html`) is in Dutch for its target audience. All repository documentation and metadata are in English.
 
-## Functies
+Designed in a warm, tactile cassette/mixtape aesthetic inspired by [vote.jortvd.nl](https://vote.jortvd.nl/).
 
-- Live aftellen naar `2026-12-31T23:00:00Z` (**1 jan 2027 · 00:00:00 `Europe/Amsterdam`**), elke 250 ms bijgewerkt.
-- Toont het exact aanbevolen **rangnummer**, **titel**, **artiest**, **starttijd** en **positie in de Spotify-lijst**.
-- **Ingebouwde Spotify-embed**:
-  - Toont automatisch de **directe track-speler** zodra `dist/tracks.json` Spotify track-ID's (4e element) bevat.
-  - Valt anders terug op de **afspeellijst-embed** + directe zoeklink (*Zoek nummer in Spotify*) op elk apparaat.
-- Een-klik **Kopieer starttijd** en nette afhandeling voor `before`, `active`, `too_late`, `finished` en laadfouten.
-- Geïsoleerde rekenmodule (`dist/countdown.js`) met geautomatiseerde unit-tests (`node --test`).
+## Features
 
-## Belangrijk over de Spotify-afspeellijst
+- Live countdown to `2026-12-31T23:00:00Z` (**Jan 1, 2027 · 00:00:00 `Europe/Amsterdam`**), updated every 250 ms.
+- Two view modes via a segmented pill toggle:
+  - **`Nu spelend` (default)** — shows the track that should be playing *right now* (including mid-track elapsed time and live progress bar).
+  - **`Volgende start`** — counts down to the next track that still fits completely before midnight, with a live progress bar filling over the previous track's duration.
+- Displays both the original **ranking** (`#1`–`#2,181`) and the **countdown playlist position** (`Aftellijst #pos / 2,181`).
+- **Embedded Spotify track player** (no forced login required) for all **2,181 / 2,181** tracks using verified Spotify track IDs, with a direct link to open the track in Spotify.
+- One-click **Share** button (`Deel dit moment`) using the Web Share API with clipboard fallback.
+- Clean handling for `before`, `playing`, `active`, `too_late`, `finished`, and fetch error states.
+- Zero-dependency calculation module (`dist/countdown.js`) covered by automated unit tests (`node --test`).
 
-- Ultimate List Libanon (Aftellen): <https://open.spotify.com/playlist/641Z9uwNlSj7y85AS0sSiw>
-- De lijst telt **2.181 nummers** (`Orphans` → `Brothers In Arms – Remastered 1996`, totale duur **153u 55m 29s**).
-- **Status Spotify-lijsten:** openbaar. Alle **2.181 / 2.181** nummers bevatten een geverifieerd Spotify track-ID (geëxporteerd via Exportify, 1-op-1 vergeleken tussen `Aftellen` en omgekeerde `Uitslag`) voor directe track-links en directe track-embeds op elk apparaat.
-- Privé deel-tokens (`?pt=...`) worden bewust **niet** in deze publieke repository opgeslagen.
+## Spotify Playlist
 
-## Lokaal starten
+- **Ultimate List Libanon (Aftellen / reversed):** <https://open.spotify.com/playlist/641Z9uwNlSj7y85AS0sSiw>
+- **Ultimate List Libanon (Uitslag / original):** <https://open.spotify.com/playlist/54kcizIWcDD8Fz5q3rTwys>
+- **Tracks:** **2,181** (`Orphans` → `Brothers In Arms`), total duration **153h 55m 30s** (`6 d 09:55:30`).
+- **Status:** Both playlists are public. All **2,181 / 2,181** tracks in `dist/tracks.json` include verified Spotify track IDs (cross-checked 1-for-1 between *Aftellen* and reversed *Uitslag* via Exportify).
+- Private share tokens (`?pt=...`) are intentionally **not** stored in this public repository.
 
-Geen npm-pakketten nodig:
+## Running Locally
+
+No npm packages are required:
 
 ```bash
 py -m http.server 8000 --directory dist
-# of op macOS/Linux:
+# or on macOS/Linux:
 python3 -m http.server 8000 --directory dist
 ```
 
-Open daarna <http://localhost:8000>. (Gebruik altijd een HTTP-server omdat `tracks.json` via `fetch` wordt geladen.)
+Then open <http://localhost:8000>. (Always serve over HTTP because `tracks.json` is loaded via `fetch`.)
 
-## Tests uitvoeren
+## Running Tests
 
 ```bash
 npm test
-# of direct:
+# or directly:
 node --test tests/countdown.test.mjs
 ```
 
-## Tracks / Spotify track-ID's bijwerken
+## Updating Tracks / Spotify Track IDs
 
-Wil je directe track-links en directe track-embeds voor elk nummer? Exporteer de Spotify-afspeellijst als CSV (bijv. via Exportify met kolommen `Track URI`, `Track Name`, `Artist Name(s)`, `Duration (ms)`) en draai:
+If the Spotify playlist changes in the future, export it as a CSV (e.g. via Exportify with columns `Track URI`, `Track Name`, `Artist Name(s)`, `Duration (ms)`) and run:
 
 ```bash
-# Dry-run controle
-node scripts/import-spotify-csv.mjs pad/naar/export.csv --reverse
+# Dry-run check
+node scripts/import-spotify-csv.mjs path/to/export.csv --reverse
 
-# Schrijf bijgewerkte dist/tracks.json (inclusief Spotify track-ID's)
-node scripts/import-spotify-csv.mjs pad/naar/export.csv --reverse --write
+# Overwrite dist/tracks.json (omit --reverse if exporting the already-reversed Aftellen playlist)
+node scripts/import-spotify-csv.mjs path/to/export.csv --reverse --write
 ```
 
-## Integratie in een eigen website
+## Integrating Into Another Website
 
-Zie [INTEGRATION.md](INTEGRATION.md) voor een kant-en-klare integratiegids en AI-prompt om de aftelfunctie, `dist/countdown.js` en `dist/tracks.json` (2.181 nummers met Spotify track-ID's) direct in een bestaande website op te nemen.
+See [INTEGRATION.md](INTEGRATION.md) for a ready-to-use integration guide and AI prompt to reuse `dist/countdown.js` and `dist/tracks.json` (all 2,181 tracks with Spotify track IDs) in any existing website.
 
-## Beperkingen
+## Limitations
 
-- Zet **shuffle, herhalen en crossfade uit** in Spotify.
-- Buffering, reclame en overgangen kunnen de eindtijd licht beïnvloeden.
-- De website gebruikt de **klok van het apparaat**; een afwijkende klok geeft een afwijkende starttijd.
-- `dist/tracks.json` is een momentopname van de speelduren.
+- Keep **shuffle, repeat, and crossfade turned off** in Spotify.
+- Buffering, ads, and track transitions may shift the final timing by a few seconds.
+- Calculations use the **device clock**; an inaccurate system clock yields an inaccurate start time.
+- `dist/tracks.json` is a snapshot of track durations and IDs.
+- Spotify embeds played in a browser without logging in play a 30-second preview; opening in the Spotify app plays the full track.
 
-## Licentie
+## License
 
-Zie [LICENSE](LICENSE) (Elastic License 2.0 / ELv2).
+See [LICENSE](LICENSE) (Elastic License 2.0 / ELv2).
