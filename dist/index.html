@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Aftellen naar #1 v1.1.1 — Spotify Jaarwisseling 2026–2027</title>
+  <title>Aftellen naar #1 v1.1.2 — Spotify Jaarwisseling 2026–2027</title>
   <meta name="description" content="Zie live bij welk nummer van de Ultimate List Libanon je moet starten zodat Brothers In Arms precies om 00:00 op 1 januari 2027 afloopt.">
   <meta name="theme-color" content="#f7eedf">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -523,6 +523,17 @@
       letter-spacing: 0.02em;
     }
 
+    .rank-sub {
+      margin-top: 4px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
     .song-title {
       margin-top: 12px;
       font-family: var(--font-display);
@@ -893,7 +904,7 @@
         </svg>
         <span class="brand-name">Aftellen naar #1</span>
         <span class="brand-meta">
-          <span class="sticker card" style="padding:2px 7px;font-size:0.6rem">v1.1.1</span>
+          <span class="sticker card" style="padding:2px 7px;font-size:0.6rem">v1.1.2</span>
           <span>Kant A · 2026–2027</span>
         </span>
       </a>
@@ -970,6 +981,7 @@
               <div class="rank-num" id="rank">…</div>
               <div class="start-badge" id="start-badge">Start —</div>
             </div>
+            <div class="rank-sub" id="rank-sub">Aftellijst —</div>
             <div class="song-title" id="song">Afspeellijst laden…</div>
             <div class="song-artist" id="artist">Even geduld</div>
 
@@ -1086,7 +1098,7 @@
     <div class="footer-top">
       <div style="display:flex;align-items:center;gap:10px">
         <span class="brand-name" style="font-size:0.98rem">Aftellen naar #1</span>
-        <span class="mono-label">v1.1.1</span>
+        <span class="mono-label">v1.1.2</span>
       </div>
       <div style="display:flex;gap:16px;flex-wrap:wrap">
         <a class="pv-link" href="https://open.spotify.com/playlist/641Z9uwNlSj7y85AS0sSiw" target="_blank" rel="noopener">Spotify-lijst</a>
@@ -1174,6 +1186,7 @@
         caseBadge.textContent = 'Nummer #1';
         caseBadge.className = 'sticker ok';
         el('rank').innerHTML = '<span class="rank-hash">#</span>1';
+        el('rank-sub').textContent = 'Aftellijst #' + fmtNum.format(tracks.length) + ' / ' + fmtNum.format(tracks.length);
         el('song').textContent = lastTrack[0];
         el('artist').textContent = lastTrack[1];
         el('start-badge').textContent = '00:00 bereikt';
@@ -1208,6 +1221,7 @@
         caseBadge.textContent = 'Voorbij start';
         caseBadge.className = 'sticker danger';
         el('rank').textContent = '—';
+        el('rank-sub').textContent = 'Aftellijst —';
         el('song').textContent = 'Het laatste nummer past niet meer volledig.';
         el('artist').textContent = tracks.at(-1)[0] + ' — ' + tracks.at(-1)[1];
         el('start-badge').textContent = 'Te laat';
@@ -1231,6 +1245,7 @@
       caseBadge.className = 'sticker cobalt';
 
       el('rank').innerHTML = '<span class="rank-hash">#</span>' + fmtNum.format(res.rank);
+      el('rank-sub').textContent = 'Aftellijst #' + fmtNum.format(res.position) + ' / ' + fmtNum.format(tracks.length);
       el('song').textContent = res.track[0];
       el('artist').textContent = res.track[1];
       const formattedStart = fmtTime.format(res.startMs);
@@ -1298,6 +1313,7 @@
       .catch(() => {
         loadFailed = true;
         el('rank').textContent = '—';
+        el('rank-sub').textContent = 'Aftellijst —';
         el('song').textContent = 'De nummers konden niet worden geladen.';
         el('artist').textContent = 'Start de pagina via een HTTP-server en vernieuw.';
         el('case-badge').textContent = 'Fout';
