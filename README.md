@@ -1,6 +1,6 @@
 # Aftellen naar #1 (v1.1.0)
 
-Een eenvoudige Nederlandstalige website die live laat zien bij welk nummer van de omgekeerde Spotify-afspeellijst je moet starten, zodat nummer **1** (*Brothers In Arms – Remastered 1996* van Dire Straits) precies op **1 januari 2027 om 00:00 uur Nederlandse tijd** afloopt.
+Een eenvoudige Nederlandstalige website die live laat zien bij welk nummer van de Ultimate List Libanon je moet starten, zodat nummer **1** (*Brothers In Arms – Remastered 1996* van Dire Straits) precies op **1 januari 2027 om 00:00 uur Nederlandse tijd** afloopt.
 
 Ontworpen in een warme, tactiele cassette/mixtape-stijl geïnspireerd op [vote.jortvd.nl](https://vote.jortvd.nl/).
 
@@ -16,7 +16,7 @@ Ontworpen in een warme, tactiele cassette/mixtape-stijl geïnspireerd op [vote.j
 
 ## Belangrijk over de Spotify-afspeellijst
 
-- Omgekeerde afspeellijst: <https://open.spotify.com/playlist/641Z9uwNlSj7y85AS0sSiw>
+- Ultimate List Libanon (Aftellen): <https://open.spotify.com/playlist/641Z9uwNlSj7y85AS0sSiw>
 - De lijst telt **2.181 nummers** (`Orphans` → `Brothers In Arms – Remastered 1996`, totale duur **153u 55m 29s**).
 - **Status Spotify-lijsten:** openbaar. Alle **2.181 / 2.181** nummers bevatten een geverifieerd Spotify track-ID (geëxporteerd via Exportify, 1-op-1 vergeleken tussen `Aftellen` en omgekeerde `Uitslag`) voor directe track-links en directe track-embeds op elk apparaat.
 - Privé deel-tokens (`?pt=...`) worden bewust **niet** in deze publieke repository opgeslagen.
