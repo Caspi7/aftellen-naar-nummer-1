@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Aftellen naar #1 v1.2.1 — Spotify Jaarwisseling 2026–2027</title>
+  <title>Aftellen naar #1 v1.2.2 — Spotify Jaarwisseling 2026–2027</title>
   <meta name="description" content="Zie live bij welk nummer van de Ultimate List Libanon je moet starten zodat Brothers In Arms precies om 00:00 op 1 januari 2027 afloopt.">
   <meta name="theme-color" content="#f7eedf">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -938,7 +938,7 @@
         </svg>
         <span class="brand-name">Aftellen naar #1</span>
         <span class="brand-meta">
-          <span class="sticker card" style="padding:2px 7px;font-size:0.6rem">v1.2.1</span>
+          <span class="sticker card" style="padding:2px 7px;font-size:0.6rem">v1.2.2</span>
           <span>Kant A · 2026–2027</span>
         </span>
       </a>
@@ -972,7 +972,11 @@
           <a class="btn-accent btn" id="open-track" href="https://open.spotify.com/playlist/641Z9uwNlSj7y85AS0sSiw" target="_blank" rel="noopener">
             Open dit nummer ↗
           </a>
+          <button class="btn-ghost" id="share" type="button" disabled>
+            Deel dit moment
+          </button>
         </div>
+        <div class="feedback" id="feedback" role="status" aria-live="polite"></div>
 
         <div class="counter-strip" aria-label="Live kerncijfers">
           <div class="counter-cell">
@@ -1133,7 +1137,7 @@
     <div class="footer-top">
       <div style="display:flex;align-items:center;gap:10px">
         <span class="brand-name" style="font-size:0.98rem">Aftellen naar #1</span>
-        <span class="mono-label">v1.2.1</span>
+        <span class="mono-label">v1.2.2</span>
       </div>
       <div style="display:flex;gap:16px;flex-wrap:wrap">
         <a class="pv-link" href="https://open.spotify.com/playlist/641Z9uwNlSj7y85AS0sSiw" target="_blank" rel="noopener">Spotify-lijst</a>
@@ -1174,7 +1178,10 @@
     let loadFailed = false;
     let chosenTime = 0;
     let chosenRank = 0;
+    let chosenPos = 0;
+    let chosenTrack = null;
     let chosenElapsed = 0;
+    let chosenState = '';
     let mode = 'now';
     try {
       const saved = localStorage.getItem('aftellen-mode');
@@ -1266,6 +1273,11 @@
         el('start-tile').textContent = '00:00:00';
         el('position').textContent = fmtNum.format(tracks.length) + ' / ' + fmtNum.format(tracks.length);
         el('waiting').textContent = 'Het doelmoment is bereikt. Gelukkig nieuwjaar!';
+        chosenRank = 1;
+        chosenPos = tracks.length;
+        chosenTrack = lastTrack;
+        chosenState = 'finished';
+        el('share').disabled = false;
 
         const links = CountdownCalc.getSpotifyLinks(lastTrack, PLAYLIST_URL);
         setTrackButton(links.hasTrackId ? links.trackUrl : links.searchUrl, links.hasTrackId ? 'Speel #1 in Spotify ↗' : 'Zoek #1 in Spotify ↗', false);
@@ -1300,14 +1312,19 @@
         el('start-tile').textContent = '—';
         el('position').textContent = '—';
         el('waiting').textContent = 'Je kunt direct het laatste nummer opzetten.';
+        el('share').disabled = true;
         setTrackButton(PLAYLIST_URL, 'Open lijst ↗', false);
         return;
       }
 
       // before, playing, or active
       chosenRank = res.rank;
+      chosenPos = res.position;
+      chosenTrack = res.track;
       chosenTime = res.startMs;
       chosenElapsed = res.elapsedMs || 0;
+      chosenState = res.state;
+      el('share').disabled = false;
 
       const isPlaying = res.state === 'playing';
       el('heading').textContent = isPlaying ? 'Nu spelend nummer' : 'Aanbevolen startnummer';
@@ -1356,6 +1373,39 @@
         );
       }
     }
+
+    el('share').addEventListener('click', async () => {
+      if (!ready || !chosenTrack) return;
+      const siteUrl = location.origin && location.origin.startsWith('http')
+        ? location.origin + location.pathname
+        : 'https://aftellen-naar-nummer-1.vercel.app/';
+      const songLine = '#' + fmtNum.format(chosenRank) + ' ' + chosenTrack[0] + ' – ' + chosenTrack[1];
+      let text;
+      if (chosenState === 'finished') {
+        text = 'Gelukkig nieuwjaar! De Ultimate List Libanon is bij ' + songLine + '. ' + siteUrl;
+      } else if (chosenState === 'playing') {
+        text = 'Nu in de Ultimate List Libanon: ' + songLine + ' (op ' + CountdownCalc.formatTrackTime(chosenElapsed) + ', aftellijst #' + fmtNum.format(chosenPos) + '). ' + siteUrl;
+      } else {
+        text = 'Start om ' + fmtTime.format(chosenTime) + ' in de Ultimate List Libanon: ' + songLine + ' (aftellijst #' + fmtNum.format(chosenPos) + '). ' + siteUrl;
+      }
+
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: 'Aftellen naar #1', text });
+          el('feedback').textContent = 'Gedeeld!';
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+
+      try {
+        await navigator.clipboard.writeText(text);
+        el('feedback').textContent = 'Bericht gekopieerd om te delen!';
+      } catch {
+        el('feedback').textContent = text;
+      }
+    });
 
     fetch('tracks.json')
       .then(r => {
