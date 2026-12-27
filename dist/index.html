@@ -1,0 +1,1314 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aftellen naar #1 v1.0.0 — Spotify Jaarwisseling 2026–2027</title>
+  <meta name="description" content="Zie live bij welk nummer van de omgekeerde Spotify-afspeellijst je moet starten zodat Brothers In Arms precies om 00:00 op 1 januari 2027 afloopt.">
+  <meta name="theme-color" content="#f7eedf">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --paper: #f7eedf;
+      --card: #fffaf0;
+      --ink: #141a2a;
+      --muted: #575246;
+      --line: #d8cdb6;
+      --accent: #b18625;
+      --accent-strong: #87661c;
+      --accent-soft: rgba(177, 134, 37, 0.16);
+      --accent-tint: rgba(177, 134, 37, 0.08);
+      --butter: #f2c75c;
+      --cobalt: #2450d8;
+      --orange: #ff5a1f;
+      --ok: #2f6b3a;
+      --danger: #9a2c11;
+      --font-display: "Bricolage Grotesque", "DM Sans", ui-sans-serif, system-ui, sans-serif;
+      --font-sans: "DM Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+      --ease: cubic-bezier(.4, 0, .2, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background-color: var(--paper);
+      background-image:
+        radial-gradient(rgba(20, 26, 42, 0.055) 0.65px, transparent 0.65px),
+        linear-gradient(90deg, rgba(20, 26, 42, 0.03) 1px, transparent 1px),
+        linear-gradient(rgba(20, 26, 42, 0.03) 1px, transparent 1px);
+      background-size: 4px 4px, 28px 28px, 28px 28px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Full-bleed accent top stripe */
+    .topbar-accent {
+      height: 6px;
+      width: 100%;
+      background: var(--accent);
+      border-bottom: 2px solid var(--ink);
+    }
+
+    /* Decorative subtle halftone & tape strip */
+    .bg-halftone {
+      position: fixed;
+      top: 40px;
+      right: -40px;
+      width: 340px;
+      height: 340px;
+      border-radius: 50%;
+      background-image: radial-gradient(var(--ink) 0.85px, transparent 0.85px);
+      background-size: 7px 7px;
+      opacity: 0.065;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .bg-tape-strip {
+      position: fixed;
+      bottom: 60px;
+      left: -60px;
+      width: 260px;
+      height: 44px;
+      background-image: repeating-linear-gradient(90deg, transparent 0 10px, rgba(20, 26, 42, 0.09) 10px 12px);
+      transform: rotate(12deg);
+      opacity: 0.45;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .wrap {
+      position: relative;
+      z-index: 1;
+      width: min(1152px, 100%);
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    @media (min-width: 640px) { .wrap { padding: 0 24px; } }
+    @media (min-width: 1024px) { .wrap { padding: 0 32px; } }
+
+    /* Header */
+    header {
+      border-bottom: 2px solid rgba(20, 26, 42, 0.14);
+      background: rgba(247, 238, 223, 0.88);
+      backdrop-filter: blur(6px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 0;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--ink);
+      min-width: 0;
+    }
+
+    .brand-logo {
+      width: 38px;
+      height: 28px;
+      flex-shrink: 0;
+      display: block;
+    }
+
+    .brand-name {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 1.05rem;
+      letter-spacing: -0.03em;
+      white-space: nowrap;
+    }
+
+    .brand-meta {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--muted);
+    }
+
+    @media (min-width: 720px) { .brand-meta { display: flex; } }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 9999px;
+      border: 2px solid var(--ink);
+      background: var(--card);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 2px 2px 0 0 var(--ink);
+      white-space: nowrap;
+    }
+
+    .dot-pulse {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+      flex-shrink: 0;
+    }
+
+    .dot-pulse.ok { background: var(--ok); box-shadow: 0 0 0 3px rgba(47, 107, 58, 0.2); }
+    .dot-pulse.danger { background: var(--danger); box-shadow: 0 0 0 3px rgba(154, 44, 17, 0.2); }
+
+    /* Stickers / Badges */
+    .sticker {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 2px solid var(--ink);
+      background: var(--butter);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      box-shadow: 2px 2px 0 0 var(--ink);
+      transform: rotate(-2deg);
+    }
+
+    .sticker.cobalt { background: var(--cobalt); color: #fffaf0; transform: rotate(1.5deg); }
+    .sticker.ok { background: var(--ok); color: #fffaf0; transform: rotate(-1.5deg); }
+    .sticker.danger { background: var(--danger); color: #fffaf0; transform: rotate(-1.5deg); }
+    .sticker.card { background: var(--card); color: var(--ink); transform: rotate(0deg); }
+
+    /* Hero */
+    .hero {
+      padding: 36px 0 40px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 32px;
+      align-items: start;
+    }
+
+    @media (min-width: 1024px) {
+      .hero {
+        padding: 48px 0 56px;
+        grid-template-columns: 1.06fr 0.94fr;
+        gap: 44px;
+        align-items: center;
+      }
+    }
+
+    .eyebrow-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .mono-label {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: var(--muted);
+    }
+
+    h1 {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: clamp(2.65rem, 6.2vw, 4.9rem);
+      line-height: 0.92;
+      letter-spacing: -0.055em;
+      margin: 0;
+    }
+
+    .hero-sub {
+      margin: 18px 0 0;
+      max-width: 32rem;
+      font-size: 1.04rem;
+      line-height: 1.62;
+      color: var(--muted);
+    }
+
+    .hero-sub strong { color: var(--ink); font-weight: 700; }
+
+    /* Buttons (tactile offset press) */
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 24px;
+    }
+
+    .btn, .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border-radius: 9999px;
+      border: 2px solid var(--ink);
+      padding: 11px 20px;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 150ms var(--ease), box-shadow 150ms var(--ease), background-color 150ms var(--ease), color 150ms var(--ease);
+    }
+
+    .btn {
+      background: var(--ink);
+      color: var(--card);
+      box-shadow: 3px 3px 0 0 var(--accent);
+    }
+
+    .btn:hover:not(:disabled) {
+      transform: translate(-1px, -1px);
+      box-shadow: 5px 5px 0 0 var(--accent);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0 0 var(--accent);
+    }
+
+    .btn-accent {
+      background: var(--accent);
+      color: var(--ink);
+      box-shadow: 3px 3px 0 0 var(--ink);
+    }
+
+    .btn-accent:hover:not(:disabled) {
+      transform: translate(-1px, -1px);
+      box-shadow: 5px 5px 0 0 var(--ink);
+    }
+
+    .btn-accent:active:not(:disabled) {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0 0 var(--ink);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--ink);
+      box-shadow: 0 0 0 0 var(--ink);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--card);
+      transform: translate(-1px, -1px);
+      box-shadow: 2px 2px 0 0 var(--ink);
+    }
+
+    .btn-ghost:active:not(:disabled) {
+      transform: translate(1px, 1px);
+      box-shadow: 1px 1px 0 0 var(--ink);
+    }
+
+    .btn:disabled, .btn-ghost:disabled, .btn-accent:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn[aria-disabled="true"], .btn-ghost[aria-disabled="true"] {
+      opacity: 0.45;
+      pointer-events: none;
+    }
+
+    a:focus-visible, button:focus-visible {
+      outline: 3px solid var(--cobalt);
+      outline-offset: 3px;
+    }
+
+    .feedback {
+      min-height: 1.25rem;
+      margin-top: 10px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--accent-strong);
+      font-weight: 600;
+    }
+
+    /* 4-cell Tape Counter Strip */
+    .counter-strip {
+      margin-top: 26px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      padding: 12px;
+      background: var(--card);
+      border: 2px solid var(--ink);
+      border-radius: 16px;
+      box-shadow: 4px 4px 0 0 var(--ink);
+    }
+
+    @media (min-width: 640px) and (max-width: 1023px) {
+      .counter-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+
+    .counter-cell {
+      border: 1.5px solid var(--line);
+      border-radius: 10px;
+      background: var(--paper);
+      padding: 10px 12px 9px;
+      min-width: 0;
+    }
+
+    .counter-label {
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .counter-value {
+      margin-top: 6px;
+      font-family: var(--font-mono);
+      font-size: 1.05rem;
+      font-weight: 700;
+      line-height: 1.1;
+      letter-spacing: -0.025em;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    /* Right column: Tilted Mixtape Case Card */
+    .case-wrap {
+      display: flex;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .mixtape-case {
+      position: relative;
+      width: min(470px, 100%);
+      background: var(--card);
+      border: 2px solid var(--ink);
+      border-radius: 24px;
+      padding: 18px;
+      box-shadow: 9px 9px 0 0 var(--ink);
+      transform: rotate(0deg);
+      transition: transform 250ms var(--ease);
+    }
+
+    @media (min-width: 1024px) {
+      .mixtape-case { transform: rotate(1.3deg); }
+      .mixtape-case:hover { transform: rotate(0.4deg); }
+    }
+
+    .screw {
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      border: 1.5px solid var(--ink);
+      background: var(--paper);
+      opacity: 0.65;
+    }
+    .screw.tl { top: 10px; left: 10px; }
+    .screw.tr { top: 10px; right: 10px; }
+    .screw.bl { bottom: 10px; left: 10px; }
+    .screw.br { bottom: 10px; right: 10px; }
+
+    .case-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0 4px 12px;
+      border-bottom: 1.5px dashed var(--line);
+    }
+
+    .case-heading {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: var(--muted);
+    }
+
+    .sleeve {
+      margin-top: 14px;
+      border: 2px solid var(--ink);
+      border-radius: 16px;
+      padding: 18px 16px;
+      background: var(--accent-tint);
+      background-image: radial-gradient(rgba(20, 26, 42, 0.06) 0.8px, transparent 0.8px);
+      background-size: 10px 10px;
+      position: relative;
+    }
+
+    .rank-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .rank-num {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: clamp(3.1rem, 11vw, 4.6rem);
+      line-height: 0.92;
+      letter-spacing: -0.06em;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .rank-hash {
+      color: var(--accent-strong);
+      font-size: 0.72em;
+      margin-right: 2px;
+    }
+
+    .start-badge {
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 2px solid var(--ink);
+      background: var(--ink);
+      color: var(--butter);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+    }
+
+    .song-title {
+      margin-top: 12px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: clamp(1.3rem, 3.8vw, 1.75rem);
+      line-height: 1.12;
+      letter-spacing: -0.03em;
+      overflow-wrap: anywhere;
+    }
+
+    .song-artist {
+      margin-top: 4px;
+      font-size: 0.98rem;
+      font-weight: 500;
+      color: var(--muted);
+      overflow-wrap: anywhere;
+    }
+
+    .progress-track {
+      margin-top: 14px;
+      height: 10px;
+      border-radius: 9999px;
+      border: 2px solid var(--ink);
+      background: var(--card);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 250ms linear;
+    }
+
+    .waiting-line {
+      margin-top: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Spotify Embed Container */
+    .embed-box {
+      margin-top: 14px;
+      border: 2px solid var(--ink);
+      border-radius: 14px;
+      background: var(--ink);
+      overflow: hidden;
+    }
+
+    .embed-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--ink);
+      color: var(--card);
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .embed-mode-tag {
+      background: var(--butter);
+      color: var(--ink);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+
+    .embed-frame-wrap {
+      background: #121212;
+      min-height: 152px;
+    }
+
+    .embed-frame-wrap iframe {
+      display: block;
+      width: 100%;
+      border: 0;
+    }
+
+    .embed-note {
+      padding: 8px 12px;
+      background: var(--card);
+      border-top: 2px solid var(--ink);
+      font-size: 0.74rem;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    .embed-note a {
+      color: var(--ink);
+      font-weight: 700;
+      text-decoration: underline;
+      text-decoration-color: var(--accent-strong);
+      text-decoration-thickness: 2px;
+      text-underline-offset: 3px;
+    }
+    .embed-note a:hover { color: var(--cobalt); }
+
+    .case-footer {
+      margin-top: 12px;
+      padding: 0 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    /* Section divider */
+    .section-block {
+      border-top: 2px solid rgba(20, 26, 42, 0.14);
+      padding: 36px 0;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    h2 {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: clamp(1.5rem, 3.2vw, 2rem);
+      letter-spacing: -0.03em;
+      margin: 4px 0 0;
+    }
+
+    /* Liner Notes card (protruding tab) */
+    .notes-shell {
+      position: relative;
+      margin-top: 14px;
+    }
+
+    .notes-tab {
+      position: absolute;
+      top: -13px;
+      left: 20px;
+      background: var(--card);
+      border: 2px solid var(--ink);
+      border-bottom: 0;
+      border-radius: 8px 8px 0 0;
+      padding: 3px 10px 4px;
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      z-index: 2;
+    }
+
+    .notes-card {
+      background: var(--card);
+      border: 2px solid var(--ink);
+      border-radius: 20px;
+      box-shadow: 5px 5px 0 0 var(--accent);
+      display: grid;
+      grid-template-columns: 1fr;
+      overflow: hidden;
+    }
+
+    @media (min-width: 768px) {
+      .notes-card { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+
+    .note-col {
+      padding: 22px 22px 20px;
+      border-bottom: 1.5px dashed var(--line);
+    }
+    .note-col:last-child { border-bottom: 0; }
+
+    @media (min-width: 768px) {
+      .note-col {
+        border-bottom: 0;
+        border-right: 1.5px dashed var(--line);
+      }
+      .note-col:last-child { border-right: 0; }
+    }
+
+    .note-kicker {
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--accent-strong);
+    }
+
+    .note-col h3 {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1.2rem;
+      letter-spacing: -0.02em;
+      margin: 6px 0 8px;
+    }
+
+    .note-col p {
+      margin: 0;
+      font-size: 0.88rem;
+      line-height: 1.58;
+      color: var(--muted);
+    }
+
+    .note-col strong { color: var(--ink); }
+
+    /* Lower grid: How it works + Check card */
+    .lower-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 24px;
+    }
+
+    @media (min-width: 1024px) {
+      .lower-grid { grid-template-columns: 1.15fr 0.85fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 2px solid var(--ink);
+      border-radius: 20px;
+      box-shadow: 5px 5px 0 0 var(--ink);
+      overflow: hidden;
+    }
+
+    .card-pad { padding: 22px; }
+
+    .steps-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+      margin-top: 16px;
+    }
+
+    @media (min-width: 640px) {
+      .steps-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+
+    .step-badge {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: var(--ink);
+      border: 2px solid var(--ink);
+      box-shadow: 2px 2px 0 0 var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .step-item h3 {
+      font-family: var(--font-display);
+      font-size: 1rem;
+      font-weight: 700;
+      margin: 10px 0 4px;
+      letter-spacing: -0.02em;
+    }
+
+    .step-item p {
+      margin: 0;
+      font-size: 0.84rem;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+
+    .card-dark-head {
+      background: var(--ink);
+      color: var(--card);
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .check-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 14px;
+      padding: 11px 0;
+      border-bottom: 1px solid var(--line);
+      font-size: 0.88rem;
+    }
+    .check-row:last-child { border-bottom: 0; }
+    .check-row .k { color: var(--muted); }
+    .check-row .v {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      font-size: 0.78rem;
+      text-align: right;
+      overflow-wrap: anywhere;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 2px solid rgba(20, 26, 42, 0.14);
+      padding: 28px 0 40px;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .footer-top, .footer-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .footer-bottom {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .pv-link {
+      color: var(--ink);
+      text-decoration: underline;
+      text-decoration-color: var(--accent-strong);
+      text-decoration-thickness: 2px;
+      text-underline-offset: 4px;
+      font-weight: 600;
+    }
+    .pv-link:hover { color: var(--cobalt); }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar-accent" aria-hidden="true"></div>
+  <div class="bg-halftone" aria-hidden="true"></div>
+  <div class="bg-tape-strip" aria-hidden="true"></div>
+
+  <header>
+    <div class="wrap nav-inner">
+      <a class="brand" href="./">
+        <svg class="brand-logo" viewBox="0 0 42 30" fill="none" aria-hidden="true">
+          <rect x="2" y="4" width="19" height="22" rx="4" transform="rotate(-5 2 4)" fill="#fffaf0" stroke="#141a2a" stroke-width="2.2"/>
+          <rect x="20" y="3" width="19" height="22" rx="4" transform="rotate(5 20 3)" fill="#f2c75c" stroke="#141a2a" stroke-width="2.2"/>
+          <text x="11.5" y="19.5" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-weight="700" font-size="10" fill="#141a2a">#1</text>
+          <text x="29.5" y="19" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-weight="700" font-size="9" fill="#141a2a">00</text>
+        </svg>
+        <span class="brand-name">Aftellen naar #1</span>
+        <span class="brand-meta">
+          <span class="sticker card" style="padding:2px 7px;font-size:0.6rem">v1.0.0</span>
+          <span>Kant A · 2026–2027</span>
+        </span>
+      </a>
+      <div class="nav-right">
+        <div class="live-pill" title="Huidige Nederlandse tijd">
+          <span class="dot-pulse" id="status-dot"></span>
+          <span id="clock">NU —:—:—</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div>
+        <div class="eyebrow-row">
+          <span class="sticker" id="status-sticker">Live aftellen</span>
+          <span class="mono-label" id="date">Nederlandse tijd · Europe/Amsterdam</span>
+        </div>
+
+        <h1>Aftellen naar nummer&nbsp;1.</h1>
+        <p class="hero-sub">
+          Zie live bij welk nummer van de omgekeerde Spotify-afspeellijst je moet starten, zodat
+          <strong>Brothers In Arms</strong> van Dire Straits precies op <strong>1 januari 2027 om 00:00</strong> afloopt.
+        </p>
+
+        <div class="actions">
+          <a class="btn" id="open-playlist" href="https://open.spotify.com/playlist/641Z9uwNlSj7y85AS0sSiw" target="_blank" rel="noopener">
+            Open Spotify-lijst ↗
+          </a>
+          <a class="btn-accent btn" id="open-track" href="https://open.spotify.com/playlist/641Z9uwNlSj7y85AS0sSiw" target="_blank" rel="noopener">
+            Open dit nummer ↗
+          </a>
+          <button class="btn-ghost" id="copy" type="button" disabled>
+            Kopieer starttijd
+          </button>
+        </div>
+        <div class="feedback" id="feedback" role="status" aria-live="polite"></div>
+
+        <div class="counter-strip" aria-label="Live kerncijfers">
+          <div class="counter-cell">
+            <div class="counter-label">Resterend</div>
+            <div class="counter-value" id="countdown">—</div>
+          </div>
+          <div class="counter-cell">
+            <div class="counter-label">Start om</div>
+            <div class="counter-value" id="start-tile">—</div>
+          </div>
+          <div class="counter-cell">
+            <div class="counter-label">Positie</div>
+            <div class="counter-value" id="position">—</div>
+          </div>
+          <div class="counter-cell">
+            <div class="counter-label">Totale lijst</div>
+            <div class="counter-value" id="total-dur">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="case-wrap">
+        <section class="mixtape-case" aria-label="Aanbevolen startnummer en Spotify-speler">
+          <span class="screw tl" aria-hidden="true"></span>
+          <span class="screw tr" aria-hidden="true"></span>
+          <span class="screw bl" aria-hidden="true"></span>
+          <span class="screw br" aria-hidden="true"></span>
+
+          <div class="case-top">
+            <span class="case-heading" id="heading">Aanbevolen startnummer</span>
+            <span class="sticker cobalt" id="case-badge">Laden…</span>
+          </div>
+
+          <div class="sleeve">
+            <div class="rank-row">
+              <div class="rank-num" id="rank">…</div>
+              <div class="start-badge" id="start-badge">Start —</div>
+            </div>
+            <div class="song-title" id="song">Afspeellijst laden…</div>
+            <div class="song-artist" id="artist">Even geduld</div>
+
+            <div class="progress-track" aria-hidden="true">
+              <div class="progress-fill" id="fill"></div>
+            </div>
+            <div class="waiting-line">
+              <span id="waiting">Berekening volgt zodra de lijst is geladen.</span>
+              <span id="pct">0%</span>
+            </div>
+          </div>
+
+          <div class="embed-box">
+            <div class="embed-bar">
+              <span>Spotify-speler op dit apparaat</span>
+              <span class="embed-mode-tag" id="embed-mode">Afspeellijst</span>
+            </div>
+            <div class="embed-frame-wrap">
+              <iframe
+                id="spotify-embed"
+                title="Spotify-speler"
+                height="152"
+                loading="lazy"
+                allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                referrerpolicy="no-referrer-when-downgrade"
+                src="about:blank"></iframe>
+            </div>
+            <div class="embed-note" id="embed-note">
+              Staat de Spotify-lijst nog op <strong>privé</strong>? Zet hem in Spotify op <strong>Openbaar</strong> zodat de ingebouwde speler voor iedereen werkt. Met <em>Open dit nummer</em> spring je direct naar het juiste nummer op je apparaat.
+            </div>
+          </div>
+
+          <div class="case-footer">
+            <span>Aftellijst · 2.181 nummers</span>
+            <span>Eindtijd 00:00 NL</span>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="section-block" aria-labelledby="notes-heading">
+      <div class="section-head">
+        <div>
+          <div class="mono-label">Over deze aftelling</div>
+          <h2 id="notes-heading">De cassette-notities</h2>
+        </div>
+        <span class="sticker card">Kant A · Omgekeerde volgorde</span>
+      </div>
+
+      <div class="notes-shell">
+        <div class="notes-tab">Notities</div>
+        <div class="notes-card">
+          <div class="note-col">
+            <div class="note-kicker">01 · De volgorde</div>
+            <h3>Van achter naar voren</h3>
+            <p>De afspeellijst loopt van nummer <strong>2.181 (Orphans)</strong> tot nummer <strong>1 (Brothers In Arms – Remastered 1996)</strong>. Alle speelduren zijn vastgelegd in <code>tracks.json</code>.</p>
+          </div>
+          <div class="note-col">
+            <div class="note-kicker">02 · Afspelen</div>
+            <h3>Shuffle &amp; crossfade uit</h3>
+            <p>Zet <strong>shuffle, herhalen en crossfade uit</strong> in Spotify. Buffering, reclame of pauzes kunnen de exacte eindtijd enkele seconden verschuiven.</p>
+          </div>
+          <div class="note-col">
+            <div class="note-kicker">03 · Embed &amp; links</div>
+            <h3>Direct naar het nummer</h3>
+            <p>Zodra <code>tracks.json</code> Spotify track-ID's bevat (via <code>import-spotify-csv.mjs</code>), schakelt de speler hierboven automatisch over naar het <strong>exacte nummer</strong>.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-block" aria-label="Uitleg en controle">
+      <div class="lower-grid">
+        <div class="card card-pad">
+          <div class="mono-label">In 3 stappen</div>
+          <h2 style="font-size:1.55rem">Zo werkt het</h2>
+          <div class="steps-grid">
+            <div class="step-item">
+              <span class="step-badge">1</span>
+              <h3>Open de lijst</h3>
+              <p>Gebruik <em>Open Spotify-lijst</em> of <em>Open dit nummer</em> om naar de juiste plek in Spotify te gaan.</p>
+            </div>
+            <div class="step-item">
+              <span class="step-badge">2</span>
+              <h3>Check je instellingen</h3>
+              <p>Zet shuffle, herhalen en crossfade uit zodat Spotify alle nummers achter elkaar afspeelt.</p>
+            </div>
+            <div class="step-item">
+              <span class="step-badge">3</span>
+              <h3>Druk op play</h3>
+              <p>Start op de aangegeven seconde en laat doorlopen. <em>Brothers In Arms</em> eindigt om 00:00 uur.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-dark-head">
+            <span class="mono-label" style="color:var(--card)">Ter controle</span>
+            <span class="sticker" style="transform:rotate(0deg);box-shadow:none">NL-tijd</span>
+          </div>
+          <div class="card-pad" style="padding-top:10px;padding-bottom:10px">
+            <div class="check-row"><span class="k">Laatste nummer</span><span class="v" id="last">Brothers In Arms – Dire Straits</span></div>
+            <div class="check-row"><span class="k">Doelmoment</span><span class="v">1 jan 2027 · 00:00:00</span></div>
+            <div class="check-row"><span class="k">Tijdzone</span><span class="v">Europe/Amsterdam</span></div>
+            <div class="check-row"><span class="k">Aantal nummers</span><span class="v" id="track-count">2.181</span></div>
+            <div class="check-row"><span class="k">Track-ID's in data</span><span class="v" id="track-id-count">—</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <div class="footer-top">
+      <div style="display:flex;align-items:center;gap:10px">
+        <span class="brand-name" style="font-size:0.98rem">Aftellen naar #1</span>
+        <span class="mono-label">v1.0.0</span>
+      </div>
+      <div style="display:flex;gap:16px;flex-wrap:wrap">
+        <a class="pv-link" href="https://open.spotify.com/playlist/641Z9uwNlSj7y85AS0sSiw" target="_blank" rel="noopener">Spotify-lijst</a>
+        <a class="pv-link" href="https://github.com/Caspi7/aftellen-naar-nummer-1" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>Gemaakt voor de jaarwisseling 2026–2027</span>
+      <span>Gebruikt de klok van dit apparaat · Momentopname Spotify-lijst</span>
+    </div>
+  </footer>
+
+  <script src="countdown.js"></script>
+  <script>
+    const PLAYLIST_URL = 'https://open.spotify.com/playlist/641Z9uwNlSj7y85AS0sSiw';
+    const TARGET_MS = Date.parse(CountdownCalc.DEFAULT_TARGET_ISO);
+
+    const fmtTime = new Intl.DateTimeFormat('nl-NL', {
+      timeZone: 'Europe/Amsterdam',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hourCycle: 'h23'
+    });
+    const fmtDate = new Intl.DateTimeFormat('nl-NL', {
+      timeZone: 'Europe/Amsterdam',
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric'
+    });
+    const fmtNum = new Intl.NumberFormat('nl-NL');
+    const el = id => document.getElementById(id);
+
+    let tracks = [];
+    let cumulative = [0];
+    let ready = false;
+    let loadFailed = false;
+    let chosenTime = 0;
+    let chosenRank = 0;
+    let lastEmbedUrl = '';
+
+    function setEmbed(url, modeLabel, noteHtml) {
+      if (url === lastEmbedUrl) return;
+      lastEmbedUrl = url;
+      el('spotify-embed').src = url;
+      el('embed-mode').textContent = modeLabel;
+      if (noteHtml) el('embed-note').innerHTML = noteHtml;
+    }
+
+    function setTrackButton(href, label, disabled) {
+      const btn = el('open-track');
+      btn.href = href;
+      btn.textContent = label;
+      btn.setAttribute('aria-disabled', disabled ? 'true' : 'false');
+    }
+
+    function update() {
+      const now = Date.now();
+      el('date').textContent = fmtDate.format(now) + ' · Europe/Amsterdam';
+      el('clock').textContent = 'NU ' + fmtTime.format(now);
+
+      if (loadFailed) return;
+
+      const remaining = TARGET_MS - now;
+      el('countdown').textContent = CountdownCalc.formatDuration(remaining);
+
+      if (!ready) return;
+
+      const res = CountdownCalc.pickStartTrack(tracks, cumulative, now, TARGET_MS);
+      const pct = Math.max(0, Math.min(100, res.progress * 100));
+      el('fill').style.width = pct.toFixed(2) + '%';
+      el('pct').textContent = Math.round(pct) + '%';
+
+      const statusSticker = el('status-sticker');
+      const statusDot = el('status-dot');
+      const caseBadge = el('case-badge');
+
+      if (res.state === 'finished') {
+        const lastTrack = tracks.at(-1);
+        el('heading').textContent = 'Jaarwisseling bereikt';
+        statusSticker.textContent = '00:00 bereikt';
+        statusSticker.className = 'sticker ok';
+        statusDot.className = 'dot-pulse ok';
+        caseBadge.textContent = 'Nummer #1';
+        caseBadge.className = 'sticker ok';
+        el('rank').innerHTML = '<span class="rank-hash">#</span>1';
+        el('song').textContent = lastTrack[0];
+        el('artist').textContent = lastTrack[1];
+        el('start-badge').textContent = '00:00 bereikt';
+        el('start-tile').textContent = '00:00:00';
+        el('position').textContent = fmtNum.format(tracks.length) + ' / ' + fmtNum.format(tracks.length);
+        el('waiting').textContent = 'Het doelmoment is bereikt. Gelukkig nieuwjaar!';
+        el('copy').disabled = true;
+
+        const links = CountdownCalc.getSpotifyLinks(lastTrack, PLAYLIST_URL);
+        setTrackButton(links.hasTrackId ? links.trackUrl : links.searchUrl, links.hasTrackId ? 'Speel #1 in Spotify ↗' : 'Zoek #1 in Spotify ↗', false);
+        if (links.hasTrackId) {
+          setEmbed(
+            links.embedTrackUrl,
+            'Nummer #1',
+            'Directe track-speler voor het nummer waarmee de lijst om 00:00 eindigt. <a href="' + links.trackUrl + '" target="_blank" rel="noopener">Open in Spotify</a>.'
+          );
+        } else {
+          setEmbed(
+            links.embedPlaylistUrl,
+            'Afspeellijst',
+            'Staat de Spotify-lijst nog op <strong>privé</strong>? Zet hem in Spotify op <strong>Openbaar</strong> zodat de ingebouwde speler werkt.'
+          );
+        }
+        return;
+      }
+
+      if (res.state === 'too_late') {
+        el('heading').textContent = 'Te weinig tijd';
+        statusSticker.textContent = 'Laatste minuten';
+        statusSticker.className = 'sticker danger';
+        statusDot.className = 'dot-pulse danger';
+        caseBadge.textContent = 'Voorbij start';
+        caseBadge.className = 'sticker danger';
+        el('rank').textContent = '—';
+        el('song').textContent = 'Het laatste nummer past niet meer volledig.';
+        el('artist').textContent = tracks.at(-1)[0] + ' — ' + tracks.at(-1)[1];
+        el('start-badge').textContent = 'Te laat';
+        el('start-tile').textContent = '—';
+        el('position').textContent = '—';
+        el('waiting').textContent = 'Je kunt direct het laatste nummer opzetten.';
+        el('copy').disabled = true;
+        setTrackButton(PLAYLIST_URL, 'Open lijst ↗', false);
+        return;
+      }
+
+      // before or active
+      chosenRank = res.rank;
+      chosenTime = res.startMs;
+
+      el('heading').textContent = 'Aanbevolen startnummer';
+      statusSticker.textContent = res.state === 'before' ? 'Wacht tot start' : 'Live aftellen';
+      statusSticker.className = 'sticker';
+      statusDot.className = 'dot-pulse';
+      caseBadge.textContent = 'Rank #' + fmtNum.format(res.rank);
+      caseBadge.className = 'sticker cobalt';
+
+      el('rank').innerHTML = '<span class="rank-hash">#</span>' + fmtNum.format(res.rank);
+      el('song').textContent = res.track[0];
+      el('artist').textContent = res.track[1];
+      const formattedStart = fmtTime.format(res.startMs);
+      el('start-badge').textContent = 'Start ' + formattedStart;
+      el('start-tile').textContent = formattedStart;
+      el('position').textContent = fmtNum.format(res.position) + ' / ' + fmtNum.format(tracks.length);
+      el('waiting').textContent = res.state === 'before'
+        ? 'De hele lijst is korter dan de resterende tijd. Wacht ' + CountdownCalc.formatDuration(res.waitMs) + '.'
+        : 'Nog ' + CountdownCalc.formatDuration(res.waitMs) + ' tot dit startmoment.';
+      el('copy').disabled = false;
+
+      const links = CountdownCalc.getSpotifyLinks(res.track, PLAYLIST_URL);
+      setTrackButton(
+        links.hasTrackId ? links.trackUrl : links.searchUrl,
+        links.hasTrackId ? 'Open nummer in Spotify ↗' : 'Zoek nummer in Spotify ↗',
+        false
+      );
+
+      if (links.hasTrackId) {
+        setEmbed(
+          links.embedTrackUrl,
+          'Nummer #' + fmtNum.format(res.rank),
+          'Directe Spotify-speler voor <strong>' + res.track[0] + '</strong>. <a href="' + links.trackUrl + '" target="_blank" rel="noopener">Open in Spotify-app</a>.'
+        );
+      } else {
+        setEmbed(
+          links.embedPlaylistUrl,
+          'Afspeellijst',
+          'Voor directe track-embeds kun je track-ID\'s toevoegen via <code>scripts/import-spotify-csv.mjs</code>. Zorg dat de Spotify-lijst op <strong>Openbaar</strong> staat voor de playlist-embed.'
+        );
+      }
+    }
+
+    el('copy').addEventListener('click', async () => {
+      if (!ready || !chosenRank) return;
+      const value = fmtTime.format(chosenTime) + ' — #' + chosenRank;
+      try {
+        await navigator.clipboard.writeText(value);
+        el('feedback').textContent = 'Gekopieerd: ' + value;
+      } catch {
+        el('feedback').textContent = 'Kopieer handmatig: ' + value;
+      }
+    });
+
+    fetch('tracks.json')
+      .then(r => {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
+      .then(data => {
+        tracks = data;
+        cumulative = CountdownCalc.buildCumulative(tracks);
+        const check = CountdownCalc.validateTracks(tracks);
+        const totalHours = Math.floor(check.totalMs / 3600000);
+        const totalMins = Math.floor((check.totalMs % 3600000) / 60000);
+        el('total-dur').textContent = totalHours + 'u ' + String(totalMins).padStart(2, '0') + 'm';
+        el('track-count').textContent = fmtNum.format(check.count);
+        el('track-id-count').textContent = fmtNum.format(check.withTrackId) + ' / ' + fmtNum.format(check.count);
+        if (check.last) {
+          el('last').textContent = check.last[0] + ' – ' + check.last[1];
+        }
+        ready = true;
+        update();
+      })
+      .catch(() => {
+        loadFailed = true;
+        el('rank').textContent = '—';
+        el('song').textContent = 'De nummers konden niet worden geladen.';
+        el('artist').textContent = 'Start de pagina via een HTTP-server en vernieuw.';
+        el('case-badge').textContent = 'Fout';
+        el('case-badge').className = 'sticker danger';
+        el('status-dot').className = 'dot-pulse danger';
+        el('copy').disabled = true;
+        setTrackButton(PLAYLIST_URL, 'Open lijst ↗', false);
+      });
+
+    update();
+    setInterval(update, 250);
+  </script>
+</body>
+</html>
