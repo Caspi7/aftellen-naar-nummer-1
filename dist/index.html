@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Aftellen naar #1 v1.2.3 — Spotify Jaarwisseling 2026–2027</title>
+  <title>Aftellen naar #1 v1.2.4 — Spotify Jaarwisseling 2026–2027</title>
   <meta name="description" content="Zie live bij welk nummer van de Ultimate List Libanon je moet starten zodat Brothers In Arms precies om 00:00 op 1 januari 2027 afloopt.">
   <meta name="theme-color" content="#f7eedf">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -941,7 +941,7 @@
         </svg>
         <span class="brand-name">Aftellen naar #1</span>
         <span class="brand-meta">
-          <span class="sticker card" style="padding:2px 7px;font-size:0.6rem">v1.2.3</span>
+          <span class="sticker card" style="padding:2px 7px;font-size:0.6rem">v1.2.4</span>
           <span>Kant A · 2026–2027</span>
         </span>
       </a>
@@ -1140,7 +1140,7 @@
     <div class="footer-top">
       <div style="display:flex;align-items:center;gap:10px">
         <span class="brand-name" style="font-size:0.98rem">Aftellen naar #1</span>
-        <span class="mono-label">v1.2.3</span>
+        <span class="mono-label">v1.2.4</span>
       </div>
       <div style="display:flex;gap:16px;flex-wrap:wrap">
         <a class="pv-link" href="https://open.spotify.com/playlist/641Z9uwNlSj7y85AS0sSiw" target="_blank" rel="noopener">Spotify-lijst</a>
@@ -1248,13 +1248,20 @@
         ? CountdownCalc.pickNowPlayingTrack(tracks, cumulative, now, TARGET_MS)
         : CountdownCalc.pickStartTrack(tracks, cumulative, now, TARGET_MS);
       const overallPct = Math.max(0, Math.min(100, res.progress * 100));
-      const barPct = res.state === 'playing'
-        ? Math.max(0, Math.min(100, res.trackProgress * 100))
-        : overallPct;
+      let barPct = overallPct;
+      let pctLabel = Math.round(overallPct) + '%';
+      if (res.state === 'playing') {
+        barPct = Math.max(0, Math.min(100, res.trackProgress * 100));
+        pctLabel = CountdownCalc.formatTrackTime(res.elapsedMs) + ' / ' + CountdownCalc.formatTrackTime(res.trackDurationMs);
+      } else if (res.state === 'active') {
+        const prevTrack = res.position >= 2 ? tracks[res.position - 2] : null;
+        const windowMs = prevTrack ? Number(prevTrack[2]) || 0 : 0;
+        const waitProgress = windowMs > 0 ? Math.max(0, Math.min(1, 1 - res.waitMs / windowMs)) : overallPct / 100;
+        barPct = waitProgress * 100;
+        pctLabel = Math.round(barPct) + '%';
+      }
       el('fill').style.width = barPct.toFixed(2) + '%';
-      el('pct').textContent = res.state === 'playing'
-        ? CountdownCalc.formatTrackTime(res.elapsedMs) + ' / ' + CountdownCalc.formatTrackTime(res.trackDurationMs)
-        : Math.round(overallPct) + '%';
+      el('pct').textContent = pctLabel;
 
       const statusSticker = el('status-sticker');
       const statusDot = el('status-dot');
@@ -1353,7 +1360,7 @@
         ? 'De hele lijst is korter dan de resterende tijd. Wacht ' + CountdownCalc.formatDuration(res.waitMs) + '.'
         : isPlaying
           ? 'Nog ' + CountdownCalc.formatTrackTime(res.trackRemainingMs) + ' in dit nummer · ' + Math.round(overallPct) + '% van lijst'
-          : 'Nog ' + CountdownCalc.formatDuration(res.waitMs) + ' tot dit startmoment.';
+          : 'Nog ' + CountdownCalc.formatDuration(res.waitMs) + ' tot dit startmoment · lijst ' + Math.round(overallPct) + '%';
 
       const links = CountdownCalc.getSpotifyLinks(res.track, PLAYLIST_URL);
       setTrackButton(
