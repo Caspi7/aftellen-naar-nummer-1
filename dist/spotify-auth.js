@@ -9,7 +9,7 @@
 
   // Public Spotify Developer App Client ID (safe in frontend when using PKCE — NO client secret!)
   // Configure this after creating an app at https://developer.spotify.com/dashboard
-  const DEFAULT_CLIENT_ID = '';
+  const DEFAULT_CLIENT_ID = '0d3912b43726477195bff8c2634e2668';
   const SCOPES = 'user-modify-playback-state user-read-playback-state';
   const STORAGE_TOKEN = 'aftellen-spotify-token';
   const STORAGE_CLIENT_ID = 'aftellen-spotify-client-id';
