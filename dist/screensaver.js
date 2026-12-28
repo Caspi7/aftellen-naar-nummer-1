@@ -762,36 +762,40 @@
       }
       .ss-tonearm {
         position: absolute;
-        top: 6%;
-        right: -12%;
-        width: 48%;
-        height: 8px;
-        background: linear-gradient(90deg, #e5e7eb, #9ca3af);
+        top: 4%;
+        left: 102%;
+        width: 8px;
+        height: 68%;
+        margin-left: -4px;
+        background: linear-gradient(180deg, #e5e7eb, #9ca3af);
         border-radius: 999px;
-        transform-origin: 92% 50%;
-        transform: rotate(-18deg);
-        box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4);
+        transform-origin: 50% 0%;
+        transform: rotate(12deg);
+        box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
         transition: transform 0.6s ease;
         z-index: 4;
       }
       .ss-tonearm::before {
         content: '';
         position: absolute;
-        right: -8px;
-        top: -10px;
+        left: 50%;
+        top: -14px;
+        transform: translateX(-50%);
         width: 28px;
         height: 28px;
         border-radius: 50%;
         background: #f2c75c;
         border: 3px solid #141a2a;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
       }
       .ss-tonearm::after {
         content: '';
         position: absolute;
-        left: -6px;
-        top: -4px;
-        width: 18px;
-        height: 16px;
+        left: 50%;
+        bottom: -8px;
+        transform: translateX(-50%) rotate(18deg);
+        width: 14px;
+        height: 20px;
         border-radius: 4px;
         background: #2450d8;
         border: 2px solid #141a2a;
@@ -1639,7 +1643,8 @@
     els.vPos.textContent = posStr;
     els.vCountdown.textContent = d.countdown || '—';
     els.vNext.textContent = nextText;
-    const armDeg = -18 + (pct / 100) * 26;
+    // 0% -> 12deg (outer groove, r≈43%), 100% -> 30deg (inner groove next to label, r≈22%)
+    const armDeg = 12 + (pct / 100) * 18;
     els.tonearm.style.transform = 'rotate(' + armDeg.toFixed(2) + 'deg)';
 
     // Cassette
