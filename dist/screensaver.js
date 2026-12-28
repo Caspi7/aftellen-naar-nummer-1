@@ -8,35 +8,46 @@
   'use strict';
 
   const THEMES = [
+    { id: 'artwork', label: 'Albumhoes' },
     { id: 'vinyl', label: 'Vinyl' },
     { id: 'cassette', label: 'Cassette' },
     { id: 'visualizer', label: 'Ritme' },
     { id: 'minimal', label: 'Minimaal' }
   ];
   const STORAGE_THEME = 'aftellen-screensaver-theme';
+  const artCache = new Map();
 
   let mounted = false;
   let open = false;
-  let theme = 'vinyl';
+  let theme = 'artwork';
   let wakeLock = null;
   let idleTimer = null;
   let rafId = null;
+  let currentArtTrackId = '';
+  let currentArtUrl = '';
+  let currentHue = 42;
   let latestData = {
+    trackId: '',
     rank: 0,
+    rankFormatted: '',
     position: 0,
+    posFormatted: '',
     totalCount: 2181,
+    totalFormatted: '2.181',
     title: 'Aftellen naar #1',
     artist: 'Ultimate List Libanon',
+    nextTitle: '',
+    nextArtist: '',
+    nextRankFormatted: '',
     countdown: '—',
     clock: '—:—:—',
     timeLabel: '',
-    progressLabel: '',
     trackProgress: 0,
     overallProgress: 0,
     state: 'loading'
   };
 
-  let overlay, controlsEl, canvasEl, ctx, particles = [];
+  let overlay, canvasEl, ctx, particles = [];
   let els = {};
 
   function loadTheme() {
@@ -44,11 +55,84 @@
       const saved = localStorage.getItem(STORAGE_THEME);
       if (THEMES.some(t => t.id === saved)) return saved;
     } catch {}
-    return 'vinyl';
+    return 'artwork';
   }
 
   function saveTheme(id) {
     try { localStorage.setItem(STORAGE_THEME, id); } catch {}
+  }
+
+  function hashHue(str) {
+    let h = 2166136261;
+    const s = String(str || '');
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return Math.abs(h) % 360;
+  }
+
+  async function fetchArtwork(trackId) {
+    if (!trackId) return '';
+    if (artCache.has(trackId)) return artCache.get(trackId);
+    const url = 'https://open.spotify.com/oembed?url=' + encodeURIComponent('https://open.spotify.com/track/' + trackId);
+    try {
+      const resp = await fetch(url);
+      if (!resp.ok) {
+        artCache.set(trackId, '');
+        return '';
+      }
+      const data = await resp.json();
+      const thumb = (data && typeof data.thumbnail_url === 'string') ? data.thumbnail_url : '';
+      // Prefer 640x640 variant when Spotify returns the 300x300 cover URL
+      const hd = thumb.replace('/ab67616d00001e02', '/ab67616d0000b273');
+      artCache.set(trackId, hd || thumb);
+      return hd || thumb;
+    } catch {
+      artCache.set(trackId, '');
+      return '';
+    }
+  }
+
+  function applyArtwork(artUrl) {
+    currentArtUrl = artUrl || '';
+    if (!mounted) return;
+    if (currentArtUrl) {
+      els.backdrop.style.backgroundImage = 'url("' + currentArtUrl + '")';
+      els.backdrop.classList.add('has-art');
+      els.aCover.src = currentArtUrl;
+      els.aCover.style.display = 'block';
+      els.vCover.src = currentArtUrl;
+      els.vCover.style.display = 'block';
+      els.cCover.src = currentArtUrl;
+      els.cCover.style.display = 'block';
+    } else {
+      els.backdrop.style.backgroundImage = '';
+      els.backdrop.classList.remove('has-art');
+      els.aCover.style.display = 'none';
+      els.vCover.style.display = 'none';
+      els.cCover.style.display = 'none';
+    }
+  }
+
+  function updateSongVisuals() {
+    const d = latestData;
+    currentHue = hashHue((d.trackId || '') + '|' + (d.title || '') + '|' + (d.artist || ''));
+    if (overlay) {
+      overlay.style.setProperty('--ss-hue', String(currentHue));
+    }
+    if (d.trackId && d.trackId !== currentArtTrackId) {
+      currentArtTrackId = d.trackId;
+      applyArtwork('');
+      fetchArtwork(d.trackId).then(url => {
+        if (d.trackId === currentArtTrackId) {
+          applyArtwork(url);
+        }
+      });
+    } else if (!d.trackId && currentArtTrackId) {
+      currentArtTrackId = '';
+      applyArtwork('');
+    }
   }
 
   function injectStyles() {
@@ -57,6 +141,7 @@
     style.id = 'ss-styles';
     style.textContent = `
       .ss-overlay {
+        --ss-hue: 42;
         position: fixed;
         inset: 0;
         z-index: 9999;
@@ -65,7 +150,7 @@
         align-items: center;
         justify-content: center;
         overflow: hidden;
-        background: #0d1220;
+        background: #0b101d;
         color: #f7eedf;
         font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
         user-select: none;
@@ -73,8 +158,46 @@
       }
       .ss-overlay.is-open { display: flex; }
       .ss-overlay.is-idle { cursor: none; }
+
+      .ss-backdrop {
+        position: absolute;
+        inset: -12%;
+        background-size: cover;
+        background-position: center;
+        filter: blur(56px) saturate(1.35) brightness(0.42);
+        transform: scale(1.08);
+        opacity: 0;
+        transition: opacity 1.1s ease, background-image 0.8s ease;
+        pointer-events: none;
+        z-index: 0;
+        animation: ss-breathe 22s ease-in-out infinite alternate;
+      }
+      .ss-backdrop.has-art { opacity: 1; }
+      .ss-overlay.theme-cassette .ss-backdrop,
+      .ss-overlay.theme-minimal .ss-backdrop { display: none; }
+      .ss-overlay.theme-visualizer .ss-backdrop.has-art { opacity: 0.45; }
+      .ss-overlay.theme-vinyl .ss-backdrop.has-art { opacity: 0.65; }
+
+      @keyframes ss-breathe {
+        from { transform: scale(1.06) translate(-1%, -1%); }
+        to { transform: scale(1.16) translate(1%, 1%); }
+      }
+
+      .ss-backdrop-vignette {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(circle at 50% 44%, rgba(11, 16, 29, 0.25) 0%, rgba(7, 10, 18, 0.78) 100%);
+        pointer-events: none;
+        z-index: 0;
+      }
+      .ss-overlay.theme-cassette .ss-backdrop-vignette,
+      .ss-overlay.theme-minimal .ss-backdrop-vignette { display: none; }
+
+      .ss-overlay.theme-artwork {
+        background: radial-gradient(circle at 50% 35%, hsl(var(--ss-hue), 45%, 18%) 0%, #090d16 72%);
+      }
       .ss-overlay.theme-vinyl {
-        background: radial-gradient(circle at 50% 42%, #1c243b 0%, #0e1320 62%, #080b12 100%);
+        background: radial-gradient(circle at 50% 42%, hsl(var(--ss-hue), 38%, 16%) 0%, #080b12 72%);
       }
       .ss-overlay.theme-cassette {
         background-color: #f7eedf;
@@ -86,7 +209,7 @@
         color: #141a2a;
       }
       .ss-overlay.theme-visualizer {
-        background: radial-gradient(circle at 50% 70%, #1b2847 0%, #0d1322 55%, #070a12 100%);
+        background: radial-gradient(circle at 50% 70%, hsl(var(--ss-hue), 42%, 15%) 0%, #070a12 70%);
       }
       .ss-overlay.theme-minimal {
         background: #05070c;
@@ -99,6 +222,7 @@
         height: 100%;
         pointer-events: none;
         display: none;
+        z-index: 1;
       }
       .ss-overlay.theme-visualizer .ss-canvas { display: block; }
 
@@ -115,15 +239,16 @@
         font-size: 0.78rem;
         letter-spacing: 0.14em;
         text-transform: uppercase;
-        opacity: 0.75;
+        opacity: 0.8;
         z-index: 3;
+        transition: opacity 0.35s ease;
       }
 
       .ss-stage {
         position: relative;
         z-index: 2;
         width: 100%;
-        max-width: 960px;
+        max-width: 1040px;
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -133,61 +258,125 @@
         transition: transform 2.4s ease-in-out;
       }
 
-      /* Theme panels */
       .ss-panel { display: none; width: 100%; flex-direction: column; align-items: center; gap: 22px; }
+      .ss-overlay.theme-artwork .ss-panel-artwork { display: flex; }
       .ss-overlay.theme-vinyl .ss-panel-vinyl { display: flex; }
       .ss-overlay.theme-cassette .ss-panel-cassette { display: flex; }
       .ss-overlay.theme-visualizer .ss-panel-visualizer { display: flex; }
       .ss-overlay.theme-minimal .ss-panel-minimal { display: flex; }
 
+      /* ARTWORK THEME (TV / Living Room ambient mode) */
+      .ss-artwork-layout {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: clamp(24px, 5vw, 56px);
+        flex-wrap: wrap;
+        width: 100%;
+      }
+      .ss-cover-frame {
+        position: relative;
+        width: clamp(220px, 32vw, 380px);
+        aspect-ratio: 1 / 1;
+        border-radius: 22px;
+        overflow: hidden;
+        background: linear-gradient(135deg, hsl(var(--ss-hue), 55%, 28%), hsl(calc(var(--ss-hue) + 45), 55%, 18%));
+        border: 3px solid rgba(255, 255, 255, 0.22);
+        box-shadow: 0 28px 80px rgba(0, 0, 0, 0.58);
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .ss-cover-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: none;
+      }
+      .ss-cover-fallback {
+        position: absolute;
+        font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+        font-weight: 800;
+        font-size: clamp(2.5rem, 6vw, 4.5rem);
+        color: rgba(255, 255, 255, 0.35);
+      }
+      .ss-artwork-info {
+        flex: 1 1 320px;
+        max-width: 540px;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        text-align: left;
+        gap: 12px;
+      }
+      @media (max-width: 720px) {
+        .ss-artwork-info { align-items: center; text-align: center; }
+      }
+
       /* Shared typography */
       .ss-rank {
         font-family: 'Bricolage Grotesque', system-ui, sans-serif;
         font-weight: 800;
-        font-size: clamp(2.8rem, 7vw, 5.4rem);
+        font-size: clamp(2.6rem, 6.2vw, 4.8rem);
         line-height: 0.95;
         letter-spacing: -0.04em;
         color: #f2c75c;
       }
       .ss-overlay.theme-cassette .ss-rank { color: #b18625; }
+      .ss-overlay.theme-minimal .ss-rank { color: hsl(var(--ss-hue), 72%, 72%); }
+
       .ss-title {
         font-family: 'Bricolage Grotesque', system-ui, sans-serif;
         font-weight: 800;
-        font-size: clamp(1.9rem, 5.2vw, 4rem);
+        font-size: clamp(1.85rem, 4.8vw, 3.6rem);
         line-height: 1.04;
         letter-spacing: -0.03em;
         max-width: 18ch;
         margin: 0;
+        text-wrap: balance;
       }
       .ss-artist {
-        font-size: clamp(1.05rem, 2.4vw, 1.55rem);
-        opacity: 0.78;
+        font-size: clamp(1.05rem, 2.3vw, 1.5rem);
+        opacity: 0.84;
         margin: 0;
       }
       .ss-meta {
         font-family: 'IBM Plex Mono', ui-monospace, monospace;
-        font-size: clamp(0.75rem, 1.4vw, 0.92rem);
+        font-size: clamp(0.74rem, 1.35vw, 0.9rem);
         letter-spacing: 0.12em;
         text-transform: uppercase;
-        opacity: 0.72;
+        opacity: 0.78;
       }
       .ss-countdown-big {
         font-family: 'IBM Plex Mono', ui-monospace, monospace;
         font-weight: 700;
-        font-size: clamp(1.35rem, 3.4vw, 2.5rem);
+        font-size: clamp(1.3rem, 3.2vw, 2.35rem);
         letter-spacing: 0.04em;
         color: #f2c75c;
-        margin-top: 4px;
+        margin-top: 2px;
       }
       .ss-overlay.theme-cassette .ss-countdown-big { color: #141a2a; }
+      .ss-next-line {
+        font-family: 'IBM Plex Mono', ui-monospace, monospace;
+        font-size: 0.76rem;
+        letter-spacing: 0.04em;
+        opacity: 0.74;
+        margin-top: 2px;
+      }
 
       .ss-progress {
         width: min(560px, 88vw);
         height: 10px;
         border-radius: 999px;
-        background: rgba(247, 238, 223, 0.16);
+        background: rgba(247, 238, 223, 0.18);
         overflow: hidden;
-        border: 1.5px solid rgba(247, 238, 223, 0.25);
+        border: 1.5px solid rgba(247, 238, 223, 0.28);
+      }
+      .ss-artwork-info .ss-progress,
+      .ss-artwork-info .ss-progress-labels {
+        width: 100%;
+        max-width: 480px;
       }
       .ss-overlay.theme-cassette .ss-progress {
         background: #fffaf0;
@@ -197,7 +386,7 @@
       .ss-progress-fill {
         height: 100%;
         width: 0%;
-        background: linear-gradient(90deg, #b18625, #f2c75c);
+        background: linear-gradient(90deg, hsl(var(--ss-hue), 72%, 52%), #f2c75c);
         transition: width 0.25s linear;
       }
       .ss-progress-labels {
@@ -206,9 +395,10 @@
         justify-content: space-between;
         font-family: 'IBM Plex Mono', ui-monospace, monospace;
         font-size: 0.74rem;
-        opacity: 0.72;
+        opacity: 0.78;
         margin-top: -12px;
       }
+      .ss-artwork-info .ss-progress-labels { margin-top: -4px; }
 
       /* VINYL THEME */
       .ss-turntable {
@@ -226,7 +416,7 @@
         background:
           radial-gradient(circle at center, #0d1220 0 4%, #f2c75c 4.2% 28%, #141a2a 28.4% 29.5%, transparent 29.6%),
           repeating-radial-gradient(circle at center, #11151f 0 3px, #1d2333 3px 5px, #11151f 5px 8px);
-        box-shadow: 0 22px 60px rgba(0, 0, 0, 0.55), inset 0 0 0 4px rgba(255, 255, 255, 0.06);
+        box-shadow: 0 22px 60px rgba(0, 0, 0, 0.58), inset 0 0 0 4px rgba(255, 255, 255, 0.06);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -234,8 +424,9 @@
         position: relative;
       }
       .ss-vinyl-label {
-        width: 44%;
-        height: 44%;
+        position: relative;
+        width: 46%;
+        height: 46%;
         border-radius: 50%;
         background: radial-gradient(circle at 35% 30%, #f6d57a, #b18625);
         color: #141a2a;
@@ -245,25 +436,28 @@
         justify-content: center;
         padding: 12px;
         text-align: center;
-        box-shadow: inset 0 0 0 3px rgba(20, 26, 42, 0.2);
+        overflow: hidden;
+        box-shadow: inset 0 0 0 3px rgba(20, 26, 42, 0.25);
+      }
+      .ss-vinyl-cover {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: none;
       }
       .ss-vinyl-label-rank {
+        position: relative;
+        z-index: 1;
         font-family: 'Bricolage Grotesque', system-ui, sans-serif;
         font-weight: 800;
-        font-size: clamp(1rem, 3.2vw, 1.5rem);
+        font-size: clamp(0.95rem, 2.8vw, 1.35rem);
         line-height: 1;
-      }
-      .ss-vinyl-label-text {
-        font-family: 'IBM Plex Mono', ui-monospace, monospace;
-        font-size: 0.58rem;
-        font-weight: 700;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
-        margin-top: 4px;
-        max-width: 11ch;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        background: rgba(20, 26, 42, 0.72);
+        color: #f2c75c;
+        padding: 3px 8px;
+        border-radius: 999px;
       }
       .ss-vinyl-spindle {
         position: absolute;
@@ -317,7 +511,7 @@
 
       /* CASSETTE THEME */
       .ss-cassette {
-        width: min(620px, 92vw);
+        width: min(640px, 92vw);
         background: #fffaf0;
         border: 4px solid #141a2a;
         border-radius: 26px;
@@ -347,18 +541,32 @@
         padding-bottom: 8px;
         margin-bottom: 10px;
       }
+      .ss-cassette-head {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .ss-cassette-cover {
+        width: 68px;
+        height: 68px;
+        border-radius: 10px;
+        border: 2.5px solid #141a2a;
+        object-fit: cover;
+        flex: 0 0 auto;
+        display: none;
+      }
       .ss-cassette-song {
         font-family: 'Bricolage Grotesque', system-ui, sans-serif;
         font-weight: 800;
-        font-size: clamp(1.35rem, 3.6vw, 2.2rem);
+        font-size: clamp(1.3rem, 3.4vw, 2.05rem);
         letter-spacing: -0.02em;
         line-height: 1.08;
         color: #141a2a;
       }
       .ss-cassette-artist {
-        font-size: clamp(0.95rem, 2vw, 1.2rem);
+        font-size: clamp(0.95rem, 2vw, 1.15rem);
         color: #2b3348;
-        margin-top: 4px;
+        margin-top: 3px;
       }
       .ss-cassette-window {
         background: #141a2a;
@@ -383,6 +591,7 @@
         justify-content: center;
         animation: ss-spin 4.5s linear infinite;
         flex: 0 0 auto;
+        z-index: 1;
       }
       .ss-reel::before {
         content: '';
@@ -411,7 +620,6 @@
         z-index: 0;
         pointer-events: none;
       }
-      .ss-reel { z-index: 1; }
       .ss-tape-bridge {
         flex: 1;
         height: 8px;
@@ -429,7 +637,7 @@
         z-index: 5;
         display: flex;
         align-items: center;
-        gap: 8px;
+        gap: 6px;
         flex-wrap: wrap;
         justify-content: center;
         background: rgba(20, 26, 42, 0.88);
@@ -455,7 +663,7 @@
         font-weight: 700;
         letter-spacing: 0.08em;
         text-transform: uppercase;
-        padding: 7px 12px;
+        padding: 7px 11px;
         border-radius: 999px;
         cursor: pointer;
         transition: background 0.15s ease, color 0.15s ease;
@@ -479,7 +687,7 @@
       .ss-ctrl-close:hover { background: rgba(239, 68, 68, 0.35); color: #fff; }
 
       @media (prefers-reduced-motion: reduce) {
-        .ss-vinyl-disc, .ss-reel { animation: none !important; }
+        .ss-vinyl-disc, .ss-reel, .ss-backdrop { animation: none !important; }
       }
     `;
     document.head.appendChild(style);
@@ -498,20 +706,46 @@
     overlay.setAttribute('aria-label', 'Screensaver');
 
     overlay.innerHTML = `
+      <div class="ss-backdrop" id="ss-backdrop"></div>
+      <div class="ss-backdrop-vignette"></div>
       <canvas class="ss-canvas" id="ss-canvas"></canvas>
+
       <div class="ss-top-bar">
-        <span id="ss-top-left">Ultimate List Libanon · Aftellen naar #1</span>
+        <span>Ultimate List Libanon · Aftellen naar #1</span>
         <span id="ss-top-clock">—:—:—</span>
       </div>
 
       <div class="ss-stage" id="ss-stage">
+        <!-- ARTWORK (default, song-specific!) -->
+        <div class="ss-panel ss-panel-artwork">
+          <div class="ss-artwork-layout">
+            <div class="ss-cover-frame">
+              <span class="ss-cover-fallback" id="ss-a-fallback">#—</span>
+              <img class="ss-cover-img" id="ss-a-cover" alt="" />
+            </div>
+            <div class="ss-artwork-info">
+              <div class="ss-meta" id="ss-a-pos">Ultimate List Libanon</div>
+              <div class="ss-rank" id="ss-a-rank">#—</div>
+              <h2 class="ss-title" id="ss-a-title">—</h2>
+              <p class="ss-artist" id="ss-a-artist">—</p>
+              <div class="ss-progress"><div class="ss-progress-fill" id="ss-a-fill"></div></div>
+              <div class="ss-progress-labels">
+                <span id="ss-a-time"></span>
+                <span>00:00 op 1 jan 2027</span>
+              </div>
+              <div class="ss-countdown-big" id="ss-a-countdown">—</div>
+              <div class="ss-next-line" id="ss-a-next"></div>
+            </div>
+          </div>
+        </div>
+
         <!-- VINYL -->
         <div class="ss-panel ss-panel-vinyl">
           <div class="ss-turntable">
-            <div class="ss-vinyl-disc" id="ss-vinyl-disc">
+            <div class="ss-vinyl-disc">
               <div class="ss-vinyl-label">
+                <img class="ss-vinyl-cover" id="ss-v-cover" alt="" />
                 <div class="ss-vinyl-label-rank" id="ss-v-label-rank">#—</div>
-                <div class="ss-vinyl-label-text" id="ss-v-label-text">Ultimate List</div>
               </div>
               <div class="ss-vinyl-spindle"></div>
             </div>
@@ -525,6 +759,7 @@
             <span id="ss-v-pos"></span>
           </div>
           <div class="ss-countdown-big" id="ss-v-countdown">—</div>
+          <div class="ss-next-line" id="ss-v-next"></div>
         </div>
 
         <!-- CASSETTE -->
@@ -535,8 +770,13 @@
                 <span id="ss-c-pos">Aftellijst —</span>
                 <span id="ss-c-rank">Rank #—</span>
               </div>
-              <div class="ss-cassette-song" id="ss-c-title">—</div>
-              <div class="ss-cassette-artist" id="ss-c-artist">—</div>
+              <div class="ss-cassette-head">
+                <img class="ss-cassette-cover" id="ss-c-cover" alt="" />
+                <div>
+                  <div class="ss-cassette-song" id="ss-c-title">—</div>
+                  <div class="ss-cassette-artist" id="ss-c-artist">—</div>
+                </div>
+              </div>
             </div>
             <div class="ss-cassette-window">
               <div class="ss-reel-wrap">
@@ -569,6 +809,7 @@
             <span id="ss-z-pos"></span>
           </div>
           <div class="ss-countdown-big" id="ss-z-countdown">—</div>
+          <div class="ss-next-line" id="ss-z-next"></div>
         </div>
 
         <!-- MINIMAL -->
@@ -579,10 +820,11 @@
           <p class="ss-artist" id="ss-m-artist">—</p>
           <div class="ss-progress"><div class="ss-progress-fill" id="ss-m-fill"></div></div>
           <div class="ss-countdown-big" id="ss-m-countdown">—</div>
+          <div class="ss-next-line" id="ss-m-next"></div>
         </div>
       </div>
 
-      <div class="ss-controls" id="ss-controls">
+      <div class="ss-controls">
         ${THEMES.map(t => `<button type="button" class="ss-ctrl-btn" data-ss-theme="${t.id}">${t.label}</button>`).join('')}
         <span class="ss-ctrl-sep"></span>
         <button type="button" class="ss-ctrl-btn" id="ss-fs-btn">Volledig scherm</button>
@@ -591,22 +833,34 @@
     `;
 
     document.body.appendChild(overlay);
-    controlsEl = document.getElementById('ss-controls');
     canvasEl = document.getElementById('ss-canvas');
     ctx = canvasEl.getContext('2d');
 
     els = {
+      backdrop: document.getElementById('ss-backdrop'),
       stage: document.getElementById('ss-stage'),
       topClock: document.getElementById('ss-top-clock'),
+      aCover: document.getElementById('ss-a-cover'),
+      aFallback: document.getElementById('ss-a-fallback'),
+      aPos: document.getElementById('ss-a-pos'),
+      aRank: document.getElementById('ss-a-rank'),
+      aTitle: document.getElementById('ss-a-title'),
+      aArtist: document.getElementById('ss-a-artist'),
+      aFill: document.getElementById('ss-a-fill'),
+      aTime: document.getElementById('ss-a-time'),
+      aCountdown: document.getElementById('ss-a-countdown'),
+      aNext: document.getElementById('ss-a-next'),
+      vCover: document.getElementById('ss-v-cover'),
       vLabelRank: document.getElementById('ss-v-label-rank'),
-      vLabelText: document.getElementById('ss-v-label-text'),
       vTitle: document.getElementById('ss-v-title'),
       vArtist: document.getElementById('ss-v-artist'),
       vFill: document.getElementById('ss-v-fill'),
       vTime: document.getElementById('ss-v-time'),
       vPos: document.getElementById('ss-v-pos'),
       vCountdown: document.getElementById('ss-v-countdown'),
+      vNext: document.getElementById('ss-v-next'),
       tonearm: document.getElementById('ss-tonearm'),
+      cCover: document.getElementById('ss-c-cover'),
       cPos: document.getElementById('ss-c-pos'),
       cRank: document.getElementById('ss-c-rank'),
       cTitle: document.getElementById('ss-c-title'),
@@ -623,12 +877,14 @@
       zTime: document.getElementById('ss-z-time'),
       zPos: document.getElementById('ss-z-pos'),
       zCountdown: document.getElementById('ss-z-countdown'),
+      zNext: document.getElementById('ss-z-next'),
       mPos: document.getElementById('ss-m-pos'),
       mRank: document.getElementById('ss-m-rank'),
       mTitle: document.getElementById('ss-m-title'),
       mArtist: document.getElementById('ss-m-artist'),
       mFill: document.getElementById('ss-m-fill'),
       mCountdown: document.getElementById('ss-m-countdown'),
+      mNext: document.getElementById('ss-m-next'),
       fsBtn: document.getElementById('ss-fs-btn'),
       closeBtn: document.getElementById('ss-close-btn')
     };
@@ -653,6 +909,7 @@
 
     initParticles();
     setTheme(theme);
+    updateSongVisuals();
   }
 
   function initParticles() {
@@ -684,7 +941,9 @@
     ctx.clearRect(0, 0, w, h);
 
     const t = ts * 0.001;
-    // Floating warm particles
+    const hue = currentHue;
+    const hue2 = (hue + 48) % 360;
+
     for (const p of particles) {
       p.y -= p.vy;
       if (p.y < -0.05) {
@@ -695,11 +954,12 @@
       const py = p.y * h;
       ctx.beginPath();
       ctx.arc(px, py, p.r, 0, Math.PI * 2);
-      ctx.fillStyle = p.gold ? 'rgba(242, 199, 92, 0.35)' : 'rgba(36, 80, 216, 0.38)';
+      ctx.fillStyle = p.gold
+        ? 'hsla(' + hue + ', 80%, 68%, 0.4)'
+        : 'hsla(' + hue2 + ', 75%, 64%, 0.38)';
       ctx.fill();
     }
 
-    // Audio equalizer bars along the bottom
     const bars = w < 640 ? 28 : 48;
     const gap = 6;
     const barW = Math.max(4, (w - gap * (bars - 1)) / bars);
@@ -717,9 +977,9 @@
       const x = i * (barW + gap);
       const y = h - barH;
       const grad = ctx.createLinearGradient(0, y, 0, h);
-      grad.addColorStop(0, 'rgba(242, 199, 92, 0.72)');
-      grad.addColorStop(0.55, 'rgba(177, 134, 37, 0.45)');
-      grad.addColorStop(1, 'rgba(36, 80, 216, 0.28)');
+      grad.addColorStop(0, 'hsla(' + hue + ', 82%, 70%, 0.78)');
+      grad.addColorStop(0.55, 'hsla(' + hue + ', 70%, 48%, 0.48)');
+      grad.addColorStop(1, 'hsla(' + hue2 + ', 65%, 42%, 0.26)');
       ctx.fillStyle = grad;
       ctx.fillRect(x, y, barW, barH);
     }
@@ -730,7 +990,6 @@
     if (theme === 'visualizer') {
       drawVisualizer(ts);
     } else if (theme === 'minimal' && els.stage) {
-      // Gentle OLED anti-burn-in drift
       const t = ts * 0.00018;
       els.stage.style.transform =
         'translate(' + (Math.sin(t) * 18).toFixed(1) + 'px,' + (Math.cos(t * 0.7) * 14).toFixed(1) + 'px)';
@@ -741,7 +1000,7 @@
   }
 
   function setTheme(id) {
-    if (!THEMES.some(t => t.id === id)) id = 'vinyl';
+    if (!THEMES.some(t => t.id === id)) id = 'artwork';
     theme = id;
     saveTheme(id);
     if (!overlay) return;
@@ -814,19 +1073,32 @@
     const posStr = d.position ? 'Aftellijst #' + d.posFormatted + ' / ' + d.totalFormatted : 'Ultimate List Libanon';
     const pct = Math.max(0, Math.min(100, (d.trackProgress || 0) * 100));
     const overall = Math.max(0, Math.min(1, d.overallProgress || 0));
+    const nextText = d.nextTitle
+      ? 'Straks: #' + d.nextRankFormatted + ' ' + d.nextTitle + ' – ' + d.nextArtist
+      : '';
 
     els.topClock.textContent = d.clock || '—:—:—';
 
+    // Artwork
+    els.aFallback.textContent = rankStr;
+    els.aPos.textContent = posStr;
+    els.aRank.textContent = rankStr;
+    els.aTitle.textContent = d.title || '—';
+    els.aArtist.textContent = d.artist || '—';
+    els.aFill.style.width = pct.toFixed(2) + '%';
+    els.aTime.textContent = d.timeLabel || '';
+    els.aCountdown.textContent = d.countdown || '—';
+    els.aNext.textContent = nextText;
+
     // Vinyl
     els.vLabelRank.textContent = rankStr;
-    els.vLabelText.textContent = d.title || 'Ultimate List';
     els.vTitle.textContent = d.title || '—';
     els.vArtist.textContent = d.artist || '—';
     els.vFill.style.width = pct.toFixed(2) + '%';
     els.vTime.textContent = d.timeLabel || '';
     els.vPos.textContent = posStr;
     els.vCountdown.textContent = d.countdown || '—';
-    // Tonearm sweeps from -18deg (outer edge) to +8deg (inner groove)
+    els.vNext.textContent = nextText;
     const armDeg = -18 + (pct / 100) * 26;
     els.tonearm.style.transform = 'rotate(' + armDeg.toFixed(2) + 'deg)';
 
@@ -853,6 +1125,7 @@
     els.zTime.textContent = d.timeLabel || '';
     els.zPos.textContent = posStr;
     els.zCountdown.textContent = d.countdown || '—';
+    els.zNext.textContent = nextText;
 
     // Minimal
     els.mPos.textContent = posStr;
@@ -861,11 +1134,15 @@
     els.mArtist.textContent = d.artist || '—';
     els.mFill.style.width = pct.toFixed(2) + '%';
     els.mCountdown.textContent = d.countdown || '—';
+    els.mNext.textContent = nextText;
   }
 
   function update(data) {
     latestData = Object.assign({}, latestData, data);
-    if (open) renderData();
+    if (open) {
+      updateSongVisuals();
+      renderData();
+    }
   }
 
   function show() {
@@ -874,6 +1151,7 @@
     overlay.classList.add('is-open');
     document.body.style.overflow = 'hidden';
     resizeCanvas();
+    updateSongVisuals();
     renderData();
     resetIdle();
     requestWakeLock();

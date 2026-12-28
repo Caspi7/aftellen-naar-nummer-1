@@ -1019,7 +1019,7 @@
         </svg>
         <span class="brand-name">Aftellen naar #1</span>
         <span class="brand-meta">
-          <span class="sticker card" style="padding:2px 7px;font-size:0.6rem">v1.4.0</span>
+          <span class="sticker card" style="padding:2px 7px;font-size:0.6rem">v1.4.1</span>
           <span>Kant A · 2026–2027</span>
         </span>
       </a>
@@ -1232,7 +1232,7 @@
     <div class="footer-top">
       <div style="display:flex;align-items:center;gap:10px">
         <span class="brand-name" style="font-size:0.98rem">Aftellen naar #1</span>
-        <span class="mono-label">v1.4.0</span>
+        <span class="mono-label">v1.4.1</span>
       </div>
       <div style="display:flex;gap:16px;flex-wrap:wrap">
         <a class="pv-link" href="https://open.spotify.com/playlist/641Z9uwNlSj7y85AS0sSiw" target="_blank" rel="noopener">Spotify-lijst</a>
@@ -1485,6 +1485,7 @@
 
         if (typeof Screensaver !== 'undefined') {
           Screensaver.update({
+            trackId: lastTrack[3] || '',
             rank: 1,
             rankFormatted: '1',
             position: tracks.length,
@@ -1493,6 +1494,9 @@
             totalFormatted: fmtNum.format(tracks.length),
             title: lastTrack[0],
             artist: lastTrack[1],
+            nextTitle: '',
+            nextArtist: '',
+            nextRankFormatted: '',
             countdown: '00:00:00',
             clock: fmtTime.format(now),
             timeLabel: '00:00 bereikt · Gelukkig nieuwjaar!',
@@ -1578,7 +1582,9 @@
           : 'Nog ' + CountdownCalc.formatDuration(res.waitMs) + ' tot dit startmoment · lijst ' + Math.round(overallPct) + '%';
 
       if (typeof Screensaver !== 'undefined') {
+        const nextTrack = res.position < tracks.length ? tracks[res.position] : null;
         Screensaver.update({
+          trackId: res.track[3] || '',
           rank: res.rank,
           rankFormatted: fmtNum.format(res.rank),
           position: res.position,
@@ -1587,6 +1593,9 @@
           totalFormatted: fmtNum.format(tracks.length),
           title: res.track[0],
           artist: res.track[1],
+          nextTitle: nextTrack ? nextTrack[0] : '',
+          nextArtist: nextTrack ? nextTrack[1] : '',
+          nextRankFormatted: nextTrack ? fmtNum.format(res.rank - 1) : '',
           countdown: CountdownCalc.formatDuration(remaining),
           clock: fmtTime.format(now),
           timeLabel: isPlaying
