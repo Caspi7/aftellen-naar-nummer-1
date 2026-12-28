@@ -695,8 +695,9 @@
       /* VINYL THEME */
       .ss-turntable {
         position: relative;
-        width: min(320px, 68vw);
-        height: min(320px, 68vw);
+        width: min(300px, 64vw, 38vh);
+        height: min(300px, 64vw, 38vh);
+        margin-top: 12px;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -770,7 +771,7 @@
         background: linear-gradient(180deg, #e5e7eb, #9ca3af);
         border-radius: 999px;
         transform-origin: 50% 0%;
-        transform: rotate(12deg);
+        transform: rotate(7.5deg);
         box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
         transition: transform 0.6s ease;
         z-index: 4;
@@ -1643,8 +1644,8 @@
     els.vPos.textContent = posStr;
     els.vCountdown.textContent = d.countdown || '—';
     els.vNext.textContent = nextText;
-    // 0% -> 12deg (outer groove, r≈43%), 100% -> 30deg (inner groove next to label, r≈22%)
-    const armDeg = 12 + (pct / 100) * 18;
+    // 0% -> 7.5deg (outermost groove, r≈48%), 100% -> 30deg (inner groove next to label, r≈22%)
+    const armDeg = 7.5 + (pct / 100) * 22.5;
     els.tonearm.style.transform = 'rotate(' + armDeg.toFixed(2) + 'deg)';
 
     // Cassette
