@@ -12,10 +12,12 @@
     { id: 'vinyl', label: 'Vinyl' },
     { id: 'cassette', label: 'Cassette' },
     { id: 'visualizer', label: 'Ritme' },
+    { id: 'lyrics', label: 'Songtekst' },
     { id: 'minimal', label: 'Minimaal' }
   ];
   const STORAGE_THEME = 'aftellen-screensaver-theme';
   const artCache = new Map();
+  const lyricsCache = new Map();
 
   let mounted = false;
   let open = false;
@@ -25,6 +27,9 @@
   let rafId = null;
   let currentArtTrackId = '';
   let currentArtUrl = '';
+  let currentLyricsKey = '';
+  let currentLyrics = null; // { type: 'synced'|'plain'|'none', lines: [{ms, text}]|string[] }
+  let lastActiveLyricIdx = -2;
   let currentHue = 42;
   let latestData = {
     trackId: '',
@@ -39,6 +44,8 @@
     nextTitle: '',
     nextArtist: '',
     nextRankFormatted: '',
+    elapsedMs: 0,
+    durationMs: 0,
     countdown: '—',
     clock: '—:—:—',
     timeLabel: '',
@@ -113,13 +120,175 @@
       els.vCover.style.display = 'block';
       els.cCover.src = currentArtUrl;
       els.cCover.style.display = 'block';
+      els.lCover.src = currentArtUrl;
+      els.lCover.style.display = 'block';
     } else {
       els.backdrop.style.backgroundImage = '';
       els.backdrop.classList.remove('has-art');
       els.aCover.style.display = 'none';
       els.vCover.style.display = 'none';
       els.cCover.style.display = 'none';
+      els.lCover.style.display = 'none';
     }
+  }
+
+  function parseLrc(lrc) {
+    const out = [];
+    const lines = String(lrc || '').split(/\r?\n/);
+    const re = /^\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?\]\s*(.*)$/;
+    for (const raw of lines) {
+      const m = raw.match(re);
+      if (!m) continue;
+      const min = Number(m[1]) || 0;
+      const sec = Number(m[2]) || 0;
+      const frac = m[3] ? Number(m[3].padEnd(3, '0').slice(0, 3)) : 0;
+      const text = m[4].trim();
+      if (!text) continue;
+      out.push({ ms: min * 60000 + sec * 1000 + frac, text });
+    }
+    out.sort((a, b) => a.ms - b.ms);
+    return out;
+  }
+
+  function cleanTrackTitle(title) {
+    return String(title || '')
+      .replace(/\s*[-–—]\s*(remaster(ed)?|mono|stereo|live|single|radio edit|album version).*$/i, '')
+      .replace(/\s*\((remaster(ed)?|mono|stereo|live|single|radio edit|feat\.?[^)]*|with [^)]*)\)/gi, '')
+      .trim();
+  }
+
+  async function fetchLyrics(title, artist, durationMs) {
+    const key = (artist || '') + '|' + (title || '');
+    if (!title || !artist) return { type: 'none', lines: [] };
+    if (lyricsCache.has(key)) return lyricsCache.get(key);
+
+    const durSec = Math.round((Number(durationMs) || 0) / 1000);
+    const tryGet = async (t, a) => {
+      const params = new URLSearchParams({ artist_name: a, track_name: t });
+      if (durSec > 0) params.set('duration', String(durSec));
+      const resp = await fetch('https://lrclib.net/api/get?' + params.toString());
+      if (!resp.ok) return null;
+      return resp.json();
+    };
+    const trySearch = async (t, a) => {
+      const params = new URLSearchParams({ artist_name: a, track_name: t });
+      const resp = await fetch('https://lrclib.net/api/search?' + params.toString());
+      if (!resp.ok) return null;
+      const arr = await resp.json();
+      if (!Array.isArray(arr) || !arr.length) return null;
+      return arr.find(x => x && x.syncedLyrics) || arr.find(x => x && x.plainLyrics) || null;
+    };
+
+    try {
+      let data = await tryGet(title, artist);
+      if (!data) {
+        const cleaned = cleanTrackTitle(title);
+        const primaryArtist = String(artist).split(/[,&/]/)[0].trim();
+        data = await trySearch(cleaned || title, primaryArtist || artist);
+      }
+      if (data && data.syncedLyrics) {
+        const parsed = parseLrc(data.syncedLyrics);
+        if (parsed.length) {
+          const result = { type: 'synced', lines: parsed };
+          lyricsCache.set(key, result);
+          return result;
+        }
+      }
+      if (data && data.plainLyrics) {
+        const plain = String(data.plainLyrics)
+          .split(/\r?\n/)
+          .map(s => s.trim())
+          .filter(Boolean);
+        if (plain.length) {
+          const result = { type: 'plain', lines: plain };
+          lyricsCache.set(key, result);
+          return result;
+        }
+      }
+    } catch {}
+
+    const none = { type: 'none', lines: [] };
+    lyricsCache.set(key, none);
+    return none;
+  }
+
+  function renderLyrics(force) {
+    if (!mounted || !els.lBody) return;
+    const d = latestData;
+    const liveSnippet = (el) => {
+      if (!el) return;
+      if (!currentLyrics || currentLyrics.type !== 'synced' || !currentLyrics.lines.length) {
+        el.textContent = '';
+        return;
+      }
+      const ms = Number(d.elapsedMs) || 0;
+      let idx = -1;
+      for (let i = 0; i < currentLyrics.lines.length; i++) {
+        if (currentLyrics.lines[i].ms <= ms + 250) idx = i;
+        else break;
+      }
+      el.textContent = idx >= 0 ? '“' + currentLyrics.lines[idx].text + '”' : '';
+    };
+
+    liveSnippet(els.aLyric);
+    liveSnippet(els.mLyric);
+
+    if (!currentLyrics) {
+      if (force) els.lBody.innerHTML = '<div class="ss-lyric-status">Songtekst laden…</div>';
+      return;
+    }
+
+    if (currentLyrics.type === 'none') {
+      if (force || lastActiveLyricIdx !== -3) {
+        lastActiveLyricIdx = -3;
+        els.lBody.innerHTML = '<div class="ss-lyric-status">Geen songtekst gevonden voor dit nummer.</div>';
+      }
+      return;
+    }
+
+    if (currentLyrics.type === 'plain') {
+      if (force || lastActiveLyricIdx !== -4) {
+        lastActiveLyricIdx = -4;
+        els.lBody.innerHTML = currentLyrics.lines
+          .slice(0, 120)
+          .map(line => '<div class="ss-lyric-line is-plain">' + escapeHtml(line) + '</div>')
+          .join('');
+        els.lBody.classList.add('is-plain');
+      }
+      return;
+    }
+
+    els.lBody.classList.remove('is-plain');
+    const ms = Number(d.elapsedMs) || 0;
+    let activeIdx = -1;
+    for (let i = 0; i < currentLyrics.lines.length; i++) {
+      if (currentLyrics.lines[i].ms <= ms + 250) activeIdx = i;
+      else break;
+    }
+    if (!force && activeIdx === lastActiveLyricIdx) return;
+    lastActiveLyricIdx = activeIdx;
+
+    const lines = currentLyrics.lines;
+    const start = Math.max(0, activeIdx - 2);
+    const end = Math.min(lines.length, Math.max(5, activeIdx + 4));
+    let html = '';
+    for (let i = start; i < end; i++) {
+      const cls = i === activeIdx
+        ? 'ss-lyric-line is-active'
+        : i < activeIdx
+          ? 'ss-lyric-line is-past'
+          : 'ss-lyric-line is-next';
+      html += '<div class="' + cls + '">' + escapeHtml(lines[i].text) + '</div>';
+    }
+    els.lBody.innerHTML = html;
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
   }
 
   function updateSongVisuals() {
@@ -139,6 +308,21 @@
     } else if (!d.trackId && currentArtTrackId) {
       currentArtTrackId = '';
       applyArtwork('');
+    }
+
+    const lKey = (d.artist || '') + '|' + (d.title || '');
+    if (d.title && d.artist && lKey !== currentLyricsKey) {
+      currentLyricsKey = lKey;
+      currentLyrics = null;
+      lastActiveLyricIdx = -2;
+      renderLyrics(true);
+      fetchLyrics(d.title, d.artist, d.durationMs).then(result => {
+        if (lKey === currentLyricsKey) {
+          currentLyrics = result;
+          lastActiveLyricIdx = -2;
+          renderLyrics(true);
+        }
+      });
     }
   }
 
@@ -184,6 +368,7 @@
       .ss-overlay.theme-minimal .ss-backdrop { display: none; }
       .ss-overlay.theme-visualizer .ss-backdrop.has-art { opacity: 0.45; }
       .ss-overlay.theme-vinyl .ss-backdrop.has-art { opacity: 0.65; }
+      .ss-overlay.theme-lyrics .ss-backdrop.has-art { opacity: 0.78; }
 
       @keyframes ss-breathe {
         from { transform: scale(1.06) translate(-1%, -1%); }
@@ -202,6 +387,9 @@
 
       .ss-overlay.theme-artwork {
         background: radial-gradient(circle at 50% 35%, hsl(var(--ss-hue), 45%, 18%) 0%, #090d16 72%);
+      }
+      .ss-overlay.theme-lyrics {
+        background: radial-gradient(circle at 50% 35%, hsl(var(--ss-hue), 45%, 16%) 0%, #080b13 72%);
       }
       .ss-overlay.theme-vinyl {
         background: radial-gradient(circle at 50% 42%, hsl(var(--ss-hue), 38%, 16%) 0%, #080b12 72%);
@@ -270,7 +458,103 @@
       .ss-overlay.theme-vinyl .ss-panel-vinyl { display: flex; }
       .ss-overlay.theme-cassette .ss-panel-cassette { display: flex; }
       .ss-overlay.theme-visualizer .ss-panel-visualizer { display: flex; }
+      .ss-overlay.theme-lyrics .ss-panel-lyrics { display: flex; }
       .ss-overlay.theme-minimal .ss-panel-minimal { display: flex; }
+
+      /* LYRICS THEME */
+      .ss-lyrics-head {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        flex-wrap: wrap;
+        text-align: left;
+      }
+      .ss-lyrics-mini-cover {
+        width: 58px;
+        height: 58px;
+        border-radius: 12px;
+        object-fit: cover;
+        border: 2px solid rgba(255, 255, 255, 0.25);
+        display: none;
+        flex: 0 0 auto;
+      }
+      .ss-lyrics-meta-title {
+        font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+        font-weight: 800;
+        font-size: clamp(1.1rem, 2.4vw, 1.55rem);
+        line-height: 1.1;
+      }
+      .ss-lyrics-meta-sub {
+        font-family: 'IBM Plex Mono', ui-monospace, monospace;
+        font-size: 0.72rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        opacity: 0.75;
+        margin-top: 3px;
+      }
+      .ss-lyrics-body {
+        width: min(820px, 92vw);
+        min-height: 220px;
+        max-height: 52vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        text-align: center;
+        overflow: hidden;
+        padding: 8px 6px;
+      }
+      .ss-lyrics-body.is-plain {
+        justify-content: flex-start;
+        overflow-y: auto;
+        mask-image: linear-gradient(to bottom, transparent 0%, #000 10%, #000 90%, transparent 100%);
+        -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 10%, #000 90%, transparent 100%);
+      }
+      .ss-lyric-line {
+        font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+        font-weight: 700;
+        line-height: 1.2;
+        letter-spacing: -0.02em;
+        transition: opacity 0.35s ease, transform 0.35s ease, color 0.35s ease;
+        max-width: 24ch;
+        text-wrap: balance;
+      }
+      .ss-lyric-line.is-active {
+        font-size: clamp(1.55rem, 4.1vw, 2.8rem);
+        color: #f2c75c;
+        opacity: 1;
+        transform: scale(1.02);
+        text-shadow: 0 4px 28px rgba(0, 0, 0, 0.55);
+      }
+      .ss-lyric-line.is-past {
+        font-size: clamp(1rem, 2.1vw, 1.35rem);
+        opacity: 0.36;
+      }
+      .ss-lyric-line.is-next {
+        font-size: clamp(1.05rem, 2.3vw, 1.45rem);
+        opacity: 0.56;
+      }
+      .ss-lyric-line.is-plain {
+        font-size: clamp(1rem, 2.2vw, 1.35rem);
+        opacity: 0.85;
+      }
+      .ss-lyric-status {
+        font-family: 'IBM Plex Mono', ui-monospace, monospace;
+        font-size: 0.86rem;
+        opacity: 0.72;
+      }
+      .ss-lyric-snippet {
+        font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+        font-weight: 700;
+        font-size: clamp(0.95rem, 1.9vw, 1.25rem);
+        color: #f6e3a8;
+        opacity: 0.92;
+        min-height: 1.3em;
+        max-width: 34ch;
+        text-wrap: balance;
+      }
 
       /* ARTWORK THEME (TV / Living Room ambient mode) */
       .ss-artwork-layout {
@@ -690,6 +974,71 @@
       .ss-overlay.theme-visualizer .ss-ctrl-audio {
         display: inline-flex;
       }
+
+      .ss-controls-themes,
+      .ss-controls-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      /* Mobile-friendly bottom dock */
+      @media (max-width: 640px) {
+        .ss-overlay {
+          padding: 58px 16px 128px;
+        }
+        .ss-top-bar {
+          top: 14px;
+          left: 14px;
+          right: 14px;
+          font-size: 0.66rem;
+        }
+        .ss-controls {
+          bottom: 12px;
+          width: calc(100vw - 20px);
+          max-width: none;
+          border-radius: 20px;
+          padding: 8px;
+          flex-direction: column;
+          gap: 6px;
+        }
+        .ss-ctrl-sep { display: none; }
+        .ss-controls-themes {
+          width: 100%;
+          overflow-x: auto;
+          -webkit-overflow-scrolling: touch;
+          scrollbar-width: none;
+          flex-wrap: nowrap;
+          justify-content: flex-start;
+          padding-bottom: 2px;
+        }
+        .ss-controls-themes::-webkit-scrollbar { display: none; }
+        .ss-controls-themes .ss-ctrl-btn {
+          flex: 0 0 auto;
+          white-space: nowrap;
+          padding: 7px 11px;
+          font-size: 0.66rem;
+        }
+        .ss-controls-actions {
+          width: 100%;
+          justify-content: space-between;
+          gap: 6px;
+        }
+        .ss-controls-actions .ss-ctrl-btn {
+          flex: 1 1 auto;
+          text-align: center;
+          padding: 7px 8px;
+          font-size: 0.64rem;
+          white-space: nowrap;
+          background: rgba(247, 238, 223, 0.08);
+        }
+        .ss-controls-actions .ss-ctrl-close {
+          background: rgba(239, 68, 68, 0.24);
+        }
+        .ss-lyrics-body {
+          max-height: 44vh;
+        }
+      }
       .ss-ctrl-sep {
         width: 1px;
         height: 18px;
@@ -751,6 +1100,7 @@
                 <span>00:00 op 1 jan 2027</span>
               </div>
               <div class="ss-countdown-big" id="ss-a-countdown">—</div>
+              <div class="ss-lyric-snippet" id="ss-a-lyric"></div>
               <div class="ss-next-line" id="ss-a-next"></div>
             </div>
           </div>
@@ -829,12 +1179,32 @@
           <div class="ss-next-line" id="ss-z-next"></div>
         </div>
 
+        <!-- LYRICS -->
+        <div class="ss-panel ss-panel-lyrics">
+          <div class="ss-lyrics-head">
+            <img class="ss-lyrics-mini-cover" id="ss-l-cover" alt="" />
+            <div>
+              <div class="ss-lyrics-meta-title" id="ss-l-title">—</div>
+              <div class="ss-lyrics-meta-sub" id="ss-l-sub">Ultimate List Libanon</div>
+            </div>
+          </div>
+          <div class="ss-lyrics-body" id="ss-l-body">
+            <div class="ss-lyric-status">Songtekst laden…</div>
+          </div>
+          <div class="ss-progress"><div class="ss-progress-fill" id="ss-l-fill"></div></div>
+          <div class="ss-progress-labels">
+            <span id="ss-l-time"></span>
+            <span id="ss-l-countdown">—</span>
+          </div>
+        </div>
+
         <!-- MINIMAL -->
         <div class="ss-panel ss-panel-minimal">
           <div class="ss-meta" id="ss-m-pos">Ultimate List Libanon</div>
           <div class="ss-rank" id="ss-m-rank">#—</div>
           <h2 class="ss-title" id="ss-m-title">—</h2>
           <p class="ss-artist" id="ss-m-artist">—</p>
+          <div class="ss-lyric-snippet" id="ss-m-lyric"></div>
           <div class="ss-progress"><div class="ss-progress-fill" id="ss-m-fill"></div></div>
           <div class="ss-countdown-big" id="ss-m-countdown">—</div>
           <div class="ss-next-line" id="ss-m-next"></div>
@@ -842,12 +1212,16 @@
       </div>
 
       <div class="ss-controls">
-        ${THEMES.map(t => `<button type="button" class="ss-ctrl-btn" data-ss-theme="${t.id}">${t.label}</button>`).join('')}
+        <div class="ss-controls-themes">
+          ${THEMES.map(t => `<button type="button" class="ss-ctrl-btn" data-ss-theme="${t.id}">${t.label}</button>`).join('')}
+        </div>
         <span class="ss-ctrl-sep"></span>
-        <button type="button" class="ss-ctrl-btn ss-ctrl-audio" id="ss-mic-btn" title="Reageer live op muziek via microfoon">Mic: Uit</button>
-        <button type="button" class="ss-ctrl-btn ss-ctrl-audio" id="ss-sys-btn" title="Reageer op tabblad- of schermaudio (desktop)">Tab: Uit</button>
-        <button type="button" class="ss-ctrl-btn" id="ss-fs-btn">Volledig scherm</button>
-        <button type="button" class="ss-ctrl-btn ss-ctrl-close" id="ss-close-btn">Sluiten</button>
+        <div class="ss-controls-actions">
+          <button type="button" class="ss-ctrl-btn ss-ctrl-audio" id="ss-mic-btn" title="Reageer live op muziek via microfoon">Mic: Uit</button>
+          <button type="button" class="ss-ctrl-btn ss-ctrl-audio" id="ss-sys-btn" title="Reageer op tabblad- of schermaudio (desktop)">Tab: Uit</button>
+          <button type="button" class="ss-ctrl-btn" id="ss-fs-btn">Volledig</button>
+          <button type="button" class="ss-ctrl-btn ss-ctrl-close" id="ss-close-btn">Sluiten</button>
+        </div>
       </div>
     `;
 
@@ -868,6 +1242,7 @@
       aFill: document.getElementById('ss-a-fill'),
       aTime: document.getElementById('ss-a-time'),
       aCountdown: document.getElementById('ss-a-countdown'),
+      aLyric: document.getElementById('ss-a-lyric'),
       aNext: document.getElementById('ss-a-next'),
       vCover: document.getElementById('ss-v-cover'),
       vLabelRank: document.getElementById('ss-v-label-rank'),
@@ -897,10 +1272,18 @@
       zPos: document.getElementById('ss-z-pos'),
       zCountdown: document.getElementById('ss-z-countdown'),
       zNext: document.getElementById('ss-z-next'),
+      lCover: document.getElementById('ss-l-cover'),
+      lTitle: document.getElementById('ss-l-title'),
+      lSub: document.getElementById('ss-l-sub'),
+      lBody: document.getElementById('ss-l-body'),
+      lFill: document.getElementById('ss-l-fill'),
+      lTime: document.getElementById('ss-l-time'),
+      lCountdown: document.getElementById('ss-l-countdown'),
       mPos: document.getElementById('ss-m-pos'),
       mRank: document.getElementById('ss-m-rank'),
       mTitle: document.getElementById('ss-m-title'),
       mArtist: document.getElementById('ss-m-artist'),
+      mLyric: document.getElementById('ss-m-lyric'),
       mFill: document.getElementById('ss-m-fill'),
       mCountdown: document.getElementById('ss-m-countdown'),
       mNext: document.getElementById('ss-m-next'),
@@ -1256,6 +1639,14 @@
     els.zPos.textContent = posStr;
     els.zCountdown.textContent = d.countdown || '—';
     els.zNext.textContent = nextText;
+
+    // Lyrics
+    els.lTitle.textContent = rankStr + ' · ' + (d.title || '—');
+    els.lSub.textContent = (d.artist || '—') + ' · ' + posStr;
+    els.lFill.style.width = pct.toFixed(2) + '%';
+    els.lTime.textContent = d.timeLabel || '';
+    els.lCountdown.textContent = d.countdown || '—';
+    renderLyrics(false);
 
     // Minimal
     els.mPos.textContent = posStr;

@@ -1019,7 +1019,7 @@
         </svg>
         <span class="brand-name">Aftellen naar #1</span>
         <span class="brand-meta">
-          <span class="sticker card" style="padding:2px 7px;font-size:0.6rem">v1.4.2</span>
+          <span class="sticker card" style="padding:2px 7px;font-size:0.6rem">v1.5.0</span>
           <span>Kant A · 2026–2027</span>
         </span>
       </a>
@@ -1232,7 +1232,7 @@
     <div class="footer-top">
       <div style="display:flex;align-items:center;gap:10px">
         <span class="brand-name" style="font-size:0.98rem">Aftellen naar #1</span>
-        <span class="mono-label">v1.4.2</span>
+        <span class="mono-label">v1.5.0</span>
       </div>
       <div style="display:flex;gap:16px;flex-wrap:wrap">
         <a class="pv-link" href="https://open.spotify.com/playlist/641Z9uwNlSj7y85AS0sSiw" target="_blank" rel="noopener">Spotify-lijst</a>
@@ -1596,6 +1596,8 @@
           nextTitle: nextTrack ? nextTrack[0] : '',
           nextArtist: nextTrack ? nextTrack[1] : '',
           nextRankFormatted: nextTrack ? fmtNum.format(res.rank - 1) : '',
+          elapsedMs: isPlaying ? res.elapsedMs : 0,
+          durationMs: Number(res.track[2]) || 0,
           countdown: CountdownCalc.formatDuration(remaining),
           clock: fmtTime.format(now),
           timeLabel: isPlaying

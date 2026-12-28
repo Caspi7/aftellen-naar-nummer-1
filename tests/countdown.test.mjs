@@ -175,9 +175,9 @@ test('dist/spotify-auth.js exposes expected PKCE API', () => {
 
 test('dist/screensaver.js exposes expected themes and API', () => {
   const Screensaver = require(path.join(rootDir, 'dist', 'screensaver.js'));
-  assert.ok(Array.isArray(Screensaver.THEMES) && Screensaver.THEMES.length === 5);
+  assert.ok(Array.isArray(Screensaver.THEMES) && Screensaver.THEMES.length === 6);
   const ids = Screensaver.THEMES.map(t => t.id);
-  assert.deepEqual(ids, ['artwork', 'vinyl', 'cassette', 'visualizer', 'minimal']);
+  assert.deepEqual(ids, ['artwork', 'vinyl', 'cassette', 'visualizer', 'lyrics', 'minimal']);
   assert.equal(typeof Screensaver.show, 'function');
   assert.equal(typeof Screensaver.hide, 'function');
   assert.equal(typeof Screensaver.setTheme, 'function');
