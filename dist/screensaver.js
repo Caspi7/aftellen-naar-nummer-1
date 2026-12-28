@@ -16,6 +16,7 @@
     { id: 'minimal', label: 'Minimaal' }
   ];
   const STORAGE_THEME = 'aftellen-screensaver-theme';
+  const STORAGE_LYRIC_OFFSET = 'aftellen-lyric-offset-ms';
   const artCache = new Map();
   const lyricsCache = new Map();
 
@@ -30,6 +31,7 @@
   let currentLyricsKey = '';
   let currentLyrics = null; // { type: 'synced'|'plain'|'none', lines: [{ms, text}]|string[] }
   let lastActiveLyricIdx = -2;
+  let lyricOffsetMs = 0; // positive = delay lyrics (show later)
   let currentHue = 42;
   let latestData = {
     trackId: '',
@@ -75,6 +77,32 @@
 
   function saveTheme(id) {
     try { localStorage.setItem(STORAGE_THEME, id); } catch {}
+  }
+
+  function loadLyricOffset() {
+    try {
+      const val = Number(localStorage.getItem(STORAGE_LYRIC_OFFSET));
+      if (Number.isFinite(val)) return Math.max(-15000, Math.min(15000, Math.round(val / 500) * 500));
+    } catch {}
+    return 0;
+  }
+
+  function saveLyricOffset(ms) {
+    try { localStorage.setItem(STORAGE_LYRIC_OFFSET, String(ms)); } catch {}
+  }
+
+  function updateOffsetUI() {
+    if (!els.lOffVal) return;
+    const sec = (lyricOffsetMs / 1000).toFixed(1);
+    els.lOffVal.textContent = (lyricOffsetMs > 0 ? '+' : '') + sec + 's';
+  }
+
+  function adjustLyricOffset(deltaMs) {
+    lyricOffsetMs = Math.max(-15000, Math.min(15000, lyricOffsetMs + deltaMs));
+    saveLyricOffset(lyricOffsetMs);
+    lastActiveLyricIdx = -2;
+    updateOffsetUI();
+    renderLyrics(true);
   }
 
   function hashHue(str) {
@@ -222,7 +250,7 @@
         el.textContent = '';
         return;
       }
-      const ms = Number(d.elapsedMs) || 0;
+      const ms = (Number(d.elapsedMs) || 0) - lyricOffsetMs;
       let idx = -1;
       for (let i = 0; i < currentLyrics.lines.length; i++) {
         if (currentLyrics.lines[i].ms <= ms + 250) idx = i;
@@ -260,7 +288,7 @@
     }
 
     els.lBody.classList.remove('is-plain');
-    const ms = Number(d.elapsedMs) || 0;
+    const ms = (Number(d.elapsedMs) || 0) - lyricOffsetMs;
     let activeIdx = -1;
     for (let i = 0; i < currentLyrics.lines.length; i++) {
       if (currentLyrics.lines[i].ms <= ms + 250) activeIdx = i;
@@ -983,6 +1011,31 @@
       .ss-overlay.theme-visualizer .ss-ctrl-audio {
         display: inline-flex;
       }
+      .ss-ctrl-lyrics {
+        display: none;
+      }
+      .ss-overlay.theme-lyrics .ss-ctrl-lyrics {
+        display: inline-flex;
+        align-items: center;
+      }
+      .ss-offset-group {
+        gap: 2px;
+        background: rgba(247, 238, 223, 0.08);
+        border-radius: 999px;
+        padding: 2px;
+      }
+      .ss-offset-val {
+        font-family: 'IBM Plex Mono', ui-monospace, monospace;
+        font-size: 0.66rem;
+        font-weight: 700;
+        color: #f2c75c;
+        min-width: 44px;
+        text-align: center;
+        cursor: pointer;
+        border: 0;
+        background: transparent;
+        padding: 4px 4px;
+      }
 
       .ss-controls-themes,
       .ss-controls-actions {
@@ -1073,6 +1126,7 @@
     mounted = true;
     injectStyles();
     theme = loadTheme();
+    lyricOffsetMs = loadLyricOffset();
 
     overlay = document.createElement('div');
     overlay.className = 'ss-overlay theme-' + theme;
@@ -1228,6 +1282,11 @@
         <div class="ss-controls-actions">
           <button type="button" class="ss-ctrl-btn ss-ctrl-audio" id="ss-mic-btn" title="Reageer live op muziek via microfoon">Mic: Uit</button>
           <button type="button" class="ss-ctrl-btn ss-ctrl-audio" id="ss-sys-btn" title="Reageer op tabblad- of schermaudio (desktop)">Tab: Uit</button>
+          <div class="ss-ctrl-lyrics ss-offset-group" title="Vertraag (+) of versnel (−) de songtekst">
+            <button type="button" class="ss-ctrl-btn" id="ss-loff-minus" aria-label="Tekst 0,5 seconde eerder">−0.5s</button>
+            <button type="button" class="ss-offset-val" id="ss-loff-val" title="Klik om te resetten naar 0.0s">0.0s</button>
+            <button type="button" class="ss-ctrl-btn" id="ss-loff-plus" aria-label="Tekst 0,5 seconde later">+0.5s</button>
+          </div>
           <button type="button" class="ss-ctrl-btn" id="ss-fs-btn">Volledig</button>
           <button type="button" class="ss-ctrl-btn ss-ctrl-close" id="ss-close-btn">Sluiten</button>
         </div>
@@ -1298,6 +1357,9 @@
       mNext: document.getElementById('ss-m-next'),
       micBtn: document.getElementById('ss-mic-btn'),
       sysBtn: document.getElementById('ss-sys-btn'),
+      lOffMinus: document.getElementById('ss-loff-minus'),
+      lOffVal: document.getElementById('ss-loff-val'),
+      lOffPlus: document.getElementById('ss-loff-plus'),
       fsBtn: document.getElementById('ss-fs-btn'),
       closeBtn: document.getElementById('ss-close-btn')
     };
@@ -1307,6 +1369,16 @@
     });
     els.micBtn.addEventListener('click', () => toggleAudio('mic'));
     els.sysBtn.addEventListener('click', () => toggleAudio('system'));
+    els.lOffMinus.addEventListener('click', () => adjustLyricOffset(-500));
+    els.lOffPlus.addEventListener('click', () => adjustLyricOffset(500));
+    els.lOffVal.addEventListener('click', () => {
+      lyricOffsetMs = 0;
+      saveLyricOffset(0);
+      lastActiveLyricIdx = -2;
+      updateOffsetUI();
+      renderLyrics(true);
+    });
+    updateOffsetUI();
     els.closeBtn.addEventListener('click', hide);
     els.fsBtn.addEventListener('click', toggleFullscreen);
 
