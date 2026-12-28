@@ -49,6 +49,13 @@
 
   let overlay, canvasEl, ctx, particles = [];
   let els = {};
+  let audioCtx = null;
+  let analyser = null;
+  let freqData = null;
+  let audioStream = null;
+  let audioMode = 'off'; // 'off' | 'mic' | 'system'
+  let smoothBars = [];
+  let bassEnergy = 0;
 
   function loadTheme() {
     try {
@@ -673,6 +680,16 @@
         background: #f2c75c;
         color: #141a2a;
       }
+      .ss-ctrl-btn.is-live {
+        background: #22c55e;
+        color: #052e16;
+      }
+      .ss-ctrl-audio {
+        display: none;
+      }
+      .ss-overlay.theme-visualizer .ss-ctrl-audio {
+        display: inline-flex;
+      }
       .ss-ctrl-sep {
         width: 1px;
         height: 18px;
@@ -827,6 +844,8 @@
       <div class="ss-controls">
         ${THEMES.map(t => `<button type="button" class="ss-ctrl-btn" data-ss-theme="${t.id}">${t.label}</button>`).join('')}
         <span class="ss-ctrl-sep"></span>
+        <button type="button" class="ss-ctrl-btn ss-ctrl-audio" id="ss-mic-btn" title="Reageer live op muziek via microfoon">Mic: Uit</button>
+        <button type="button" class="ss-ctrl-btn ss-ctrl-audio" id="ss-sys-btn" title="Reageer op tabblad- of schermaudio (desktop)">Tab: Uit</button>
         <button type="button" class="ss-ctrl-btn" id="ss-fs-btn">Volledig scherm</button>
         <button type="button" class="ss-ctrl-btn ss-ctrl-close" id="ss-close-btn">Sluiten</button>
       </div>
@@ -885,6 +904,8 @@
       mFill: document.getElementById('ss-m-fill'),
       mCountdown: document.getElementById('ss-m-countdown'),
       mNext: document.getElementById('ss-m-next'),
+      micBtn: document.getElementById('ss-mic-btn'),
+      sysBtn: document.getElementById('ss-sys-btn'),
       fsBtn: document.getElementById('ss-fs-btn'),
       closeBtn: document.getElementById('ss-close-btn')
     };
@@ -892,6 +913,8 @@
     overlay.querySelectorAll('[data-ss-theme]').forEach(btn => {
       btn.addEventListener('click', () => setTheme(btn.getAttribute('data-ss-theme')));
     });
+    els.micBtn.addEventListener('click', () => toggleAudio('mic'));
+    els.sysBtn.addEventListener('click', () => toggleAudio('system'));
     els.closeBtn.addEventListener('click', hide);
     els.fsBtn.addEventListener('click', toggleFullscreen);
 
@@ -934,6 +957,85 @@
     if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
+  function updateAudioButtons() {
+    if (!els.micBtn || !els.sysBtn) return;
+    const micOn = audioMode === 'mic';
+    const sysOn = audioMode === 'system';
+    els.micBtn.textContent = micOn ? 'Mic: Live' : 'Mic: Uit';
+    els.micBtn.classList.toggle('is-live', micOn);
+    els.sysBtn.textContent = sysOn ? 'Tab: Live' : 'Tab: Uit';
+    els.sysBtn.classList.toggle('is-live', sysOn);
+  }
+
+  function stopAudio() {
+    if (audioStream) {
+      audioStream.getTracks().forEach(tr => {
+        try { tr.stop(); } catch {}
+      });
+      audioStream = null;
+    }
+    if (audioCtx) {
+      try { audioCtx.close(); } catch {}
+      audioCtx = null;
+    }
+    analyser = null;
+    freqData = null;
+    audioMode = 'off';
+    bassEnergy = 0;
+    updateAudioButtons();
+  }
+
+  async function toggleAudio(kind) {
+    if (audioMode === kind) {
+      stopAudio();
+      return;
+    }
+    stopAudio();
+    try {
+      let stream;
+      if (kind === 'mic') {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+        });
+      } else {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) return;
+        const display = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+        const audioTracks = display.getAudioTracks();
+        if (!audioTracks.length) {
+          display.getTracks().forEach(tr => tr.stop());
+          return;
+        }
+        // Keep only audio track(s) active for analysis
+        display.getVideoTracks().forEach(tr => tr.stop());
+        stream = new MediaStream(audioTracks);
+      }
+
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) {
+        stream.getTracks().forEach(tr => tr.stop());
+        return;
+      }
+      audioCtx = new AC();
+      const source = audioCtx.createMediaStreamSource(stream);
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 256;
+      analyser.smoothingTimeConstant = 0.78;
+      source.connect(analyser);
+      freqData = new Uint8Array(analyser.frequencyBinCount);
+      audioStream = stream;
+      audioMode = kind;
+      stream.getTracks().forEach(tr => {
+        tr.addEventListener('ended', () => {
+          if (audioMode === kind) stopAudio();
+        });
+      });
+      updateAudioButtons();
+    } catch {
+      stopAudio();
+    }
+  }
+
   function drawVisualizer(ts) {
     if (!open || !ctx || theme !== 'visualizer') return;
     const w = window.innerWidth;
@@ -944,42 +1046,70 @@
     const hue = currentHue;
     const hue2 = (hue + 48) % 360;
 
+    let hasLive = false;
+    if (analyser && freqData && audioMode !== 'off') {
+      analyser.getByteFrequencyData(freqData);
+      hasLive = true;
+      let bassSum = 0;
+      const bassBins = Math.min(10, freqData.length);
+      for (let i = 0; i < bassBins; i++) bassSum += freqData[i];
+      const rawBass = bassSum / (bassBins * 255);
+      bassEnergy = bassEnergy * 0.72 + rawBass * 0.28;
+    } else {
+      bassEnergy *= 0.9;
+    }
+
+    const particleBoost = hasLive ? 1 + bassEnergy * 2.4 : 1;
     for (const p of particles) {
-      p.y -= p.vy;
+      p.y -= p.vy * particleBoost;
       if (p.y < -0.05) {
         p.y = 1.05;
         p.x = Math.random();
       }
       const px = p.x * w + Math.sin(t + p.phase) * 14;
       const py = p.y * h;
+      const pr = p.r * (hasLive ? 1 + bassEnergy * 0.9 : 1);
       ctx.beginPath();
-      ctx.arc(px, py, p.r, 0, Math.PI * 2);
+      ctx.arc(px, py, pr, 0, Math.PI * 2);
       ctx.fillStyle = p.gold
-        ? 'hsla(' + hue + ', 80%, 68%, 0.4)'
-        : 'hsla(' + hue2 + ', 75%, 64%, 0.38)';
+        ? 'hsla(' + hue + ', 80%, 68%, ' + (hasLive ? (0.35 + bassEnergy * 0.5).toFixed(2) : '0.4') + ')'
+        : 'hsla(' + hue2 + ', 75%, 64%, ' + (hasLive ? (0.32 + bassEnergy * 0.45).toFixed(2) : '0.38') + ')';
       ctx.fill();
     }
 
     const bars = w < 640 ? 28 : 48;
     const gap = 6;
     const barW = Math.max(4, (w - gap * (bars - 1)) / bars);
-    const maxH = h * 0.28;
+    const maxH = h * (hasLive ? 0.42 : 0.28);
     const seed = (latestData.rank || 1) * 0.37;
+    if (smoothBars.length !== bars) smoothBars = new Array(bars).fill(0);
 
     for (let i = 0; i < bars; i++) {
-      const centerDist = Math.abs((i / (bars - 1)) - 0.5) * 2;
-      const envelope = 1 - centerDist * 0.55;
-      const wave =
-        0.5 +
-        0.28 * Math.sin(t * 2.6 + i * 0.35 + seed) +
-        0.22 * Math.sin(t * 4.3 - i * 0.22 + seed * 0.5);
-      const barH = Math.max(10, wave * envelope * maxH);
+      let level;
+      if (hasLive) {
+        // Mirror low-to-high frequencies symmetrically from center outward
+        const distFromCenter = Math.abs((i / (bars - 1)) - 0.5) * 2;
+        const binIndex = Math.min(freqData.length - 1, Math.floor(distFromCenter * (freqData.length * 0.65)));
+        level = freqData[binIndex] / 255;
+        smoothBars[i] = smoothBars[i] * 0.48 + level * 0.52;
+        level = Math.max(0.04, smoothBars[i]);
+      } else {
+        const centerDist = Math.abs((i / (bars - 1)) - 0.5) * 2;
+        const envelope = 1 - centerDist * 0.55;
+        const wave =
+          0.5 +
+          0.28 * Math.sin(t * 2.6 + i * 0.35 + seed) +
+          0.22 * Math.sin(t * 4.3 - i * 0.22 + seed * 0.5);
+        level = wave * envelope;
+      }
+
+      const barH = Math.max(10, level * maxH);
       const x = i * (barW + gap);
       const y = h - barH;
       const grad = ctx.createLinearGradient(0, y, 0, h);
-      grad.addColorStop(0, 'hsla(' + hue + ', 82%, 70%, 0.78)');
-      grad.addColorStop(0.55, 'hsla(' + hue + ', 70%, 48%, 0.48)');
-      grad.addColorStop(1, 'hsla(' + hue2 + ', 65%, 42%, 0.26)');
+      grad.addColorStop(0, 'hsla(' + hue + ', 82%, 70%, ' + (hasLive ? '0.9' : '0.78') + ')');
+      grad.addColorStop(0.55, 'hsla(' + hue + ', 70%, 48%, 0.52)');
+      grad.addColorStop(1, 'hsla(' + hue2 + ', 65%, 42%, 0.28)');
       ctx.fillStyle = grad;
       ctx.fillRect(x, y, barW, barH);
     }
@@ -1167,6 +1297,7 @@
       overlay.classList.remove('is-open', 'is-idle');
     }
     document.body.style.overflow = '';
+    stopAudio();
     releaseWakeLock();
     if (document.fullscreenElement) {
       try { document.exitFullscreen(); } catch {}
