@@ -159,3 +159,16 @@ test('DEFAULT_TARGET_ISO matches 1 jan 2027 00:00:00 in Europe/Amsterdam', () =>
   assert.equal(map.minute, '00');
   assert.equal(map.second, '00');
 });
+
+test('dist/spotify-auth.js exposes expected PKCE API', () => {
+  const SpotifySync = require(path.join(rootDir, 'dist', 'spotify-auth.js'));
+  assert.equal(typeof SpotifySync.login, 'function');
+  assert.equal(typeof SpotifySync.logout, 'function');
+  assert.equal(typeof SpotifySync.handleCallback, 'function');
+  assert.equal(typeof SpotifySync.startInPlaylist, 'function');
+  assert.equal(typeof SpotifySync.getClientId, 'function');
+  assert.equal(typeof SpotifySync.isConfigured, 'function');
+  assert.equal(typeof SpotifySync.isConnected, 'function');
+  assert.match(SpotifySync.SCOPES, /user-modify-playback-state/);
+  assert.match(SpotifySync.SCOPES, /user-read-playback-state/);
+});

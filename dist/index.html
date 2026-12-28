@@ -678,6 +678,84 @@
     }
     .embed-note a:hover { color: var(--cobalt); }
 
+    .spotify-sync-row {
+      padding: 10px 12px;
+      background: var(--card);
+      border-top: 1.5px dashed var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .spotify-sync-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .sync-btn {
+      flex: 1 1 auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 2px solid var(--ink);
+      background: var(--accent);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 2px 2px 0 0 var(--ink);
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    .sync-btn:hover:not(:disabled) {
+      transform: translate(-1px, -1px);
+      box-shadow: 3px 3px 0 0 var(--ink);
+    }
+    .sync-btn:active:not(:disabled) {
+      transform: translate(1px, 1px);
+      box-shadow: 1px 1px 0 0 var(--ink);
+    }
+    .sync-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+    .sync-btn.connected {
+      background: var(--cobalt);
+      color: #fff;
+    }
+
+    .sync-logout {
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1.5px solid var(--ink);
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .sync-logout:hover { color: var(--ink); border-color: var(--ink); }
+
+    .sync-status {
+      font-size: 0.72rem;
+      line-height: 1.4;
+      color: var(--muted);
+      min-height: 0;
+    }
+    .sync-status.ok { color: #166534; font-weight: 600; }
+    .sync-status.err { color: #b91c1c; font-weight: 600; }
+
     .case-footer {
       margin-top: 12px;
       padding: 0 4px;
@@ -1051,6 +1129,17 @@
                 referrerpolicy="no-referrer-when-downgrade"
                 src="about:blank"></iframe>
             </div>
+            <div class="spotify-sync-row">
+              <div class="spotify-sync-actions">
+                <button type="button" class="sync-btn" id="sync-btn" disabled>
+                  Start in mijn Spotify (login)
+                </button>
+                <button type="button" class="sync-logout" id="sync-logout" hidden>
+                  Uitloggen
+                </button>
+              </div>
+              <div class="sync-status" id="sync-status" role="status" aria-live="polite"></div>
+            </div>
             <div class="embed-note" id="embed-note">
               Openbare Spotify-afspeellijst <strong>Ultimate List Libanon – Aftellen</strong>. Alle <strong>2.181</strong> nummers hebben een directe track-embed en link naar Spotify op je apparaat.
             </div>
@@ -1140,7 +1229,7 @@
     <div class="footer-top">
       <div style="display:flex;align-items:center;gap:10px">
         <span class="brand-name" style="font-size:0.98rem">Aftellen naar #1</span>
-        <span class="mono-label">v1.2.10</span>
+        <span class="mono-label">v1.3.0</span>
       </div>
       <div style="display:flex;gap:16px;flex-wrap:wrap">
         <a class="pv-link" href="https://open.spotify.com/playlist/641Z9uwNlSj7y85AS0sSiw" target="_blank" rel="noopener">Spotify-lijst</a>
@@ -1154,8 +1243,10 @@
   </footer>
 
   <script src="countdown.js"></script>
+  <script src="spotify-auth.js"></script>
   <script>
-    const PLAYLIST_URL = 'https://open.spotify.com/playlist/641Z9uwNlSj7y85AS0sSiw';
+    const PLAYLIST_ID = '641Z9uwNlSj7y85AS0sSiw';
+    const PLAYLIST_URL = 'https://open.spotify.com/playlist/' + PLAYLIST_ID;
     const TARGET_MS = Date.parse(CountdownCalc.DEFAULT_TARGET_ISO);
 
     const fmtTime = new Intl.DateTimeFormat('nl-NL', {
@@ -1206,6 +1297,7 @@
       try { localStorage.setItem('aftellen-mode', mode); } catch {}
       applyModeUI();
       update();
+      updateSyncUI();
     });
 
     el('mode-next').addEventListener('click', () => {
@@ -1213,9 +1305,107 @@
       try { localStorage.setItem('aftellen-mode', mode); } catch {}
       applyModeUI();
       update();
+      updateSyncUI();
     });
 
     applyModeUI();
+
+    let syncBusy = false;
+
+    function setSyncStatus(text, kind) {
+      const node = el('sync-status');
+      node.textContent = text || '';
+      node.className = 'sync-status' + (kind ? ' ' + kind : '');
+    }
+
+    function updateSyncUI() {
+      if (typeof SpotifySync === 'undefined') return;
+      const btn = el('sync-btn');
+      const logoutBtn = el('sync-logout');
+      const connected = SpotifySync.isConnected();
+      const configured = SpotifySync.isConfigured();
+      logoutBtn.hidden = !connected;
+      btn.classList.toggle('connected', connected);
+
+      if (syncBusy) {
+        btn.disabled = true;
+        btn.textContent = 'Bezig…';
+        return;
+      }
+
+      if (!connected) {
+        btn.disabled = false;
+        btn.textContent = configured
+          ? 'Inloggen met Spotify'
+          : 'Start in mijn Spotify (login)';
+        return;
+      }
+
+      const canPlay = ready && chosenTrack && chosenTrack[3];
+      btn.disabled = !canPlay;
+      btn.textContent = chosenState === 'playing'
+        ? '▶ Speel vanaf hier in Spotify-lijst'
+        : '▶ Start nummer in Spotify-lijst';
+    }
+
+    el('sync-btn').addEventListener('click', async () => {
+      if (typeof SpotifySync === 'undefined' || syncBusy) return;
+
+      if (!SpotifySync.isConnected()) {
+        if (!SpotifySync.isConfigured()) {
+          setSyncStatus('Nog geen Spotify Client ID ingesteld in dist/spotify-auth.js. Voeg die toe via developer.spotify.com/dashboard.', 'err');
+          return;
+        }
+        try {
+          setSyncStatus('Doorsturen naar Spotify…', '');
+          await SpotifySync.login();
+        } catch (err) {
+          setSyncStatus(err && err.message ? err.message : 'Kon niet inloggen bij Spotify.', 'err');
+        }
+        return;
+      }
+
+      if (!ready || !chosenTrack || !chosenTrack[3]) return;
+      syncBusy = true;
+      updateSyncUI();
+      setSyncStatus('Spotify-afspeellijst starten…', '');
+      try {
+        const positionMs = chosenState === 'playing' ? Math.max(0, Date.now() - chosenTime) : 0;
+        const result = await SpotifySync.startInPlaylist(PLAYLIST_ID, chosenTrack[3], positionMs);
+        if (result.ok) {
+          const atText = positionMs > 0 ? ' (op ' + CountdownCalc.formatTrackTime(positionMs) + ')' : '';
+          setSyncStatus(result.message + atText, 'ok');
+        } else {
+          setSyncStatus(result.message, 'err');
+        }
+      } catch {
+        setSyncStatus('Netwerkfout bij het starten van Spotify.', 'err');
+      } finally {
+        syncBusy = false;
+        updateSyncUI();
+      }
+    });
+
+    el('sync-logout').addEventListener('click', () => {
+      if (typeof SpotifySync === 'undefined') return;
+      SpotifySync.logout();
+      setSyncStatus('Uitgelogd bij Spotify.', '');
+      updateSyncUI();
+    });
+
+    if (typeof SpotifySync !== 'undefined') {
+      SpotifySync.handleCallback()
+        .then(res => {
+          if (res && res.handled) {
+            setSyncStatus(res.message, res.ok ? 'ok' : 'err');
+          }
+          updateSyncUI();
+        })
+        .catch(() => {
+          setSyncStatus('Fout bij het afronden van de Spotify-login.', 'err');
+          updateSyncUI();
+        });
+    }
 
     function setEmbed(url, modeLabel, noteHtml) {
       if (url === lastEmbedUrl) return;
@@ -1439,6 +1629,7 @@
         }
         ready = true;
         update();
+        updateSyncUI();
       })
       .catch(() => {
         loadFailed = true;
