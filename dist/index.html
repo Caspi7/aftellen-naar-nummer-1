@@ -1140,7 +1140,7 @@
     <div class="footer-top">
       <div style="display:flex;align-items:center;gap:10px">
         <span class="brand-name" style="font-size:0.98rem">Aftellen naar #1</span>
-        <span class="mono-label">v1.2.9</span>
+        <span class="mono-label">v1.2.10</span>
       </div>
       <div style="display:flex;gap:16px;flex-wrap:wrap">
         <a class="pv-link" href="https://open.spotify.com/playlist/641Z9uwNlSj7y85AS0sSiw" target="_blank" rel="noopener">Spotify-lijst</a>
@@ -1290,14 +1290,13 @@
         el('share').disabled = false;
 
         const links = CountdownCalc.getSpotifyLinks(lastTrack, PLAYLIST_URL);
-        const contextUrl = links.trackInPlaylistUrl || links.trackUrl;
-        el('open-playlist').href = contextUrl || PLAYLIST_URL;
-        setTrackButton(links.hasTrackId ? contextUrl : links.searchUrl, links.hasTrackId ? 'Speel #1 in Spotify ↗' : 'Zoek #1 in Spotify ↗', false);
+        el('open-playlist').href = PLAYLIST_URL;
+        setTrackButton(links.hasTrackId ? links.trackUrl : links.searchUrl, links.hasTrackId ? 'Speel #1 in Spotify ↗' : 'Zoek #1 in Spotify ↗', false);
         if (links.hasTrackId) {
           setEmbed(
             links.embedTrackUrl,
             'Nummer #1',
-            'Directe track-speler voor het nummer waarmee de lijst om 00:00 eindigt. <a href="' + contextUrl + '" target="_blank" rel="noopener">Open in afspeellijst</a>.'
+            'Directe track-speler voor het nummer waarmee de lijst om 00:00 eindigt. <a href="' + links.trackUrl + '" target="_blank" rel="noopener">Open in Spotify</a>.'
           );
         } else {
           setEmbed(
@@ -1366,10 +1365,9 @@
           : 'Nog ' + CountdownCalc.formatDuration(res.waitMs) + ' tot dit startmoment · lijst ' + Math.round(overallPct) + '%';
 
       const links = CountdownCalc.getSpotifyLinks(res.track, PLAYLIST_URL);
-      const contextUrl = links.trackInPlaylistUrl || links.trackUrl;
-      el('open-playlist').href = contextUrl || PLAYLIST_URL;
+      el('open-playlist').href = PLAYLIST_URL;
       setTrackButton(
-        links.hasTrackId ? contextUrl : links.searchUrl,
+        links.hasTrackId ? links.trackUrl : links.searchUrl,
         links.hasTrackId ? 'Open nummer in Spotify ↗' : 'Zoek nummer in Spotify ↗',
         false
       );
@@ -1378,7 +1376,7 @@
         setEmbed(
           links.embedTrackUrl,
           'Nummer #' + fmtNum.format(res.rank),
-          'De embed speelt alleen dit losse nummer (zonder login). Voor doorspelen in de lijst: <a href="' + contextUrl + '" target="_blank" rel="noopener">open op dit punt in Spotify</a>.'
+          'Spotify-links openen een los nummer of de hele lijst; zoek in de lijst op <strong>' + res.track[0] + '</strong> (aftellijst #' + fmtNum.format(res.position) + ') om vanaf daar door te spelen.'
         );
       } else {
         setEmbed(
