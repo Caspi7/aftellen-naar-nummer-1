@@ -63,6 +63,7 @@
   let audioMode = 'off'; // 'off' | 'mic' | 'system'
   let smoothBars = [];
   let bassEnergy = 0;
+  let audioPeak = 0.25;
 
   function loadTheme() {
     try {
@@ -929,15 +930,16 @@
         display: flex;
         align-items: center;
         gap: 6px;
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
         justify-content: center;
-        background: rgba(20, 26, 42, 0.88);
+        background: rgba(20, 26, 42, 0.9);
         border: 2px solid rgba(247, 238, 223, 0.35);
         border-radius: 999px;
-        padding: 7px 10px;
+        padding: 6px 10px;
         backdrop-filter: blur(8px);
         transition: opacity 0.35s ease;
-        max-width: 94vw;
+        width: max-content;
+        max-width: calc(100vw - 24px);
       }
       .ss-overlay.is-idle .ss-controls,
       .ss-overlay.is-idle .ss-top-bar {
@@ -950,13 +952,15 @@
         background: transparent;
         color: #f7eedf;
         font-family: 'IBM Plex Mono', ui-monospace, monospace;
-        font-size: 0.7rem;
+        font-size: 0.66rem;
         font-weight: 700;
-        letter-spacing: 0.08em;
+        letter-spacing: 0.07em;
         text-transform: uppercase;
-        padding: 7px 11px;
+        padding: 7px 10px;
         border-radius: 999px;
         cursor: pointer;
+        white-space: nowrap;
+        flex: 0 0 auto;
         transition: background 0.15s ease, color 0.15s ease;
       }
       .ss-ctrl-btn:hover { background: rgba(247, 238, 223, 0.14); }
@@ -982,8 +986,8 @@
         gap: 6px;
       }
 
-      /* Mobile-friendly bottom dock */
-      @media (max-width: 640px) {
+      /* Tablet & mobile-friendly bottom dock */
+      @media (max-width: 920px) {
         .ss-overlay {
           padding: 58px 16px 128px;
         }
@@ -1379,7 +1383,7 @@
       if (kind === 'mic') {
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
         stream = await navigator.mediaDevices.getUserMedia({
-          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true }
         });
       } else {
         if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) return;
@@ -1400,12 +1404,18 @@
         return;
       }
       audioCtx = new AC();
+      if (audioCtx.state === 'suspended') {
+        try { await audioCtx.resume(); } catch {}
+      }
       const source = audioCtx.createMediaStreamSource(stream);
       analyser = audioCtx.createAnalyser();
       analyser.fftSize = 256;
-      analyser.smoothingTimeConstant = 0.78;
+      analyser.smoothingTimeConstant = 0.72;
+      analyser.minDecibels = -95;
+      analyser.maxDecibels = -15;
       source.connect(analyser);
       freqData = new Uint8Array(analyser.frequencyBinCount);
+      audioPeak = 0.2;
       audioStream = stream;
       audioMode = kind;
       stream.getTracks().forEach(tr => {
@@ -1430,14 +1440,24 @@
     const hue2 = (hue + 48) % 360;
 
     let hasLive = false;
+    let framePeak = 0;
     if (analyser && freqData && audioMode !== 'off') {
+      if (audioCtx && audioCtx.state === 'suspended') {
+        try { audioCtx.resume(); } catch {}
+      }
       analyser.getByteFrequencyData(freqData);
       hasLive = true;
       let bassSum = 0;
       const bassBins = Math.min(10, freqData.length);
       for (let i = 0; i < bassBins; i++) bassSum += freqData[i];
-      const rawBass = bassSum / (bassBins * 255);
-      bassEnergy = bassEnergy * 0.72 + rawBass * 0.28;
+      for (let i = 0; i < freqData.length; i++) {
+        const v = freqData[i] / 255;
+        if (v > framePeak) framePeak = v;
+      }
+      // Adaptive auto-gain so both quiet room music and loud speakers animate vividly
+      audioPeak = Math.max(0.18, Math.max(framePeak, audioPeak * 0.985));
+      const rawBass = (bassSum / (bassBins * 255)) / audioPeak;
+      bassEnergy = bassEnergy * 0.7 + Math.min(1.2, rawBass) * 0.3;
     } else {
       bassEnergy *= 0.9;
     }
@@ -1470,12 +1490,15 @@
     for (let i = 0; i < bars; i++) {
       let level;
       if (hasLive) {
-        // Mirror low-to-high frequencies symmetrically from center outward
+        // Mirror low-to-high frequencies symmetrically from center outward with adaptive gain
         const distFromCenter = Math.abs((i / (bars - 1)) - 0.5) * 2;
         const binIndex = Math.min(freqData.length - 1, Math.floor(distFromCenter * (freqData.length * 0.65)));
-        level = freqData[binIndex] / 255;
-        smoothBars[i] = smoothBars[i] * 0.48 + level * 0.52;
-        level = Math.max(0.04, smoothBars[i]);
+        const norm = Math.min(1, (freqData[binIndex] / 255) / audioPeak);
+        // Subtle idle floor if the room is completely silent or mic is muted
+        const floor = 0.06 + 0.04 * Math.sin(t * 2.2 + i * 0.4);
+        level = Math.max(floor, norm);
+        smoothBars[i] = smoothBars[i] * 0.42 + level * 0.58;
+        level = smoothBars[i];
       } else {
         const centerDist = Math.abs((i / (bars - 1)) - 0.5) * 2;
         const envelope = 1 - centerDist * 0.55;
