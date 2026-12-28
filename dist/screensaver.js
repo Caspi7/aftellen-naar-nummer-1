@@ -1383,7 +1383,11 @@
       if (kind === 'mic') {
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
         stream = await navigator.mediaDevices.getUserMedia({
-          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true }
+          audio: {
+            echoCancellation: { ideal: false },
+            noiseSuppression: { ideal: false },
+            autoGainControl: { ideal: false }
+          }
         });
       } else {
         if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) return;
