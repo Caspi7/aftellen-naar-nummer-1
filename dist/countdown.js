@@ -234,11 +234,22 @@
     const query = encodeURIComponent((artist + ' ' + title).trim());
     const searchUrl = 'https://open.spotify.com/search/' + query;
 
+    const trackUrl = trackId ? 'https://open.spotify.com/track/' + trackId : '';
+    const trackUri = trackId ? 'spotify:track:' + trackId : '';
+    const trackInPlaylistUrl = trackId && playlistId
+      ? 'https://open.spotify.com/track/' + trackId + '?context=spotify:playlist:' + playlistId
+      : trackUrl;
+    const trackInPlaylistUri = trackId && playlistId
+      ? 'spotify:track:' + trackId + '?context=spotify:playlist:' + playlistId
+      : trackUri;
+
     return {
       hasTrackId: Boolean(trackId),
       trackId,
-      trackUrl: trackId ? 'https://open.spotify.com/track/' + trackId : '',
-      trackUri: trackId ? 'spotify:track:' + trackId : '',
+      trackUrl,
+      trackUri,
+      trackInPlaylistUrl,
+      trackInPlaylistUri,
       embedTrackUrl: trackId
         ? 'https://open.spotify.com/embed/track/' + trackId + '?utm_source=generator'
         : '',

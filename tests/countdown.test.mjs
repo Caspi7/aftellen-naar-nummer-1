@@ -129,6 +129,8 @@ test('getSpotifyLinks extracts valid track IDs and URIs', () => {
   assert.equal(withId.hasTrackId, true);
   assert.equal(withId.trackUrl, 'https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC');
   assert.equal(withId.trackUri, 'spotify:track:4uLU6hMCjMI75M1A2tKUQC');
+  assert.equal(withId.trackInPlaylistUrl, 'https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?context=spotify:playlist:641Z9uwNlSj7y85AS0sSiw');
+  assert.equal(withId.trackInPlaylistUri, 'spotify:track:4uLU6hMCjMI75M1A2tKUQC?context=spotify:playlist:641Z9uwNlSj7y85AS0sSiw');
   assert.equal(withId.embedTrackUrl, 'https://open.spotify.com/embed/track/4uLU6hMCjMI75M1A2tKUQC?utm_source=generator');
 
   const withUri = CountdownCalc.getSpotifyLinks(['Test', 'Artist', 180000, 'spotify:track:4uLU6hMCjMI75M1A2tKUQC'], playlistUrl);
